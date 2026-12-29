@@ -181,15 +181,14 @@ final class MailmegUITests: XCTestCase {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
             request.httpBody = Data(body.utf8)
             let done = expectation(description: "answer")
-            var status = 0
-            var json: [String: Any] = [:]
+            let answer = Answer()
             URLSession.shared.dataTask(with: request) { data, response, _ in
-                status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                json = (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+                answer.status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                answer.json = (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
                 done.fulfill()
             }.resume()
             wait(for: [done], timeout: 20)
-            return (status, json)
+            return (answer.status, answer.json)
         }
 
         let initialize = post(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"uitest","version":"1"}}}"#)
@@ -695,4 +694,10 @@ final class MailmegUITests: XCTestCase {
         expectation(for: sent, evaluatedWith: element(app, "compose.subject"))
         waitForExpectations(timeout: 15)
     }
+}
+
+/// What the assistant server sent back; filled in by the network callback.
+private final class Answer: @unchecked Sendable {
+    var status = 0
+    var json: [String: Any] = [:]
 }

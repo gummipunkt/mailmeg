@@ -12,7 +12,7 @@ import Observation
 @MainActor
 @Observable
 final class AssistantServer {
-    static let defaultPort = 47821
+    nonisolated static let defaultPort = 47821
 
     enum State: Equatable {
         case off
