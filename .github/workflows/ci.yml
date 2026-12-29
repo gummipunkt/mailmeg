@@ -257,3 +257,11 @@ jobs:
               --notes "Screenshots of the demo mailbox for the website, refreshed by CI."
           fi
           gh release upload screenshots screenshots/landing-*.png --clobber
+
+      # A test can pass although the app crashed, e.g. while its window closed.
+      - name: No crashes
+        if: always()
+        run: |
+          count=$(ls ~/Library/Logs/DiagnosticReports/MailMeG*.ips 2>/dev/null | wc -l | tr -d ' ')
+          echo "$count crash report(s)"
+          [ "$count" = "0" ]

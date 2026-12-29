@@ -16,6 +16,9 @@ All notable changes to MailMeG. Versions follow [Semantic Versioning](https://se
 - **Solarized** als neue Farbstimmung: cremefarbene bzw. tief petrolfarbene Flächen und die acht Solarized-Akzentfarben für Ordner, Profilbilder, Auswahl, Knöpfe und Links. Hell und Dunkel folgen dem Erscheinungsbild
   · **Solarized** as a new colour mood: cream or deep teal surfaces and the eight Solarized accents for folders, pictures, selection, buttons and links. Light and dark follow the appearance
 
+- **Behoben**: Das Schreibfenster konnte abstürzen, wenn macOS beim Tippen einen Wortvorschlag einblendete
+  · **Fixed**: the compose window could crash when macOS showed an inline word prediction while typing
+
 ## [1.16.0] – 2026-11-26
 
 - **In der Konversation suchen** (⌘F oder die Lupe neben dem Betreff): E-Mails, die den Text enthalten, werden aufgeklappt und ins Bild geholt, die Fundstellen im Text markiert; ↩ springt zur nächsten. Das Postfach durchsucht jetzt ⌥⌘F

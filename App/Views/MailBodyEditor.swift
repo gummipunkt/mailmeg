@@ -73,6 +73,10 @@ struct MailBodyEditor: NSViewRepresentable {
         context.coordinator.parent = self
         guard let textView = scrollView.documentView as? NSTextView, let storage = textView.textStorage,
               textView.string != text else { return }
+        // While the system shows an inline prediction or an input method is composing, the
+        // text view holds text the binding has not seen yet. That is no change from outside:
+        // replacing it here makes AppKit raise an exception while it clears the marked text.
+        guard !textView.hasMarkedText() else { return }
         // The body changed outside the editor (e.g. the signature was swapped): replace only
         // the part that differs, so formatting elsewhere survives.
         let old = textView.string as NSString
