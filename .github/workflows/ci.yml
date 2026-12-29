@@ -197,7 +197,7 @@ jobs:
                       show(frames, 14)
           PY
           # Exceptions AppKit caught and logged before that.
-          log show --last 20m --style compact --predicate 'process == "MailMeG" AND (eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "raised")' | tail -30 || true
+          log show --last 20m --style compact --predicate 'process == "MailMeG" AND (eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "raised")' | grep -v "LSExceptions" | cut -c1-400 | head -150 || true
 
       - name: Collect screenshots
         if: always()
