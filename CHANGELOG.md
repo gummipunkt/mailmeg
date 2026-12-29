@@ -3,6 +3,13 @@
 Alle nennenswerten Änderungen an MailMeG. Versionen folgen [Semantic Versioning](https://semver.org/lang/de/).
 All notable changes to MailMeG. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.17.0] – 2026-12-29
+
+- **Erscheinungsbild wählbar**: „Wie das System“, „Hell“ oder „Dunkel“ (Einstellungen → Allgemein → Darstellung) – unabhängig davon, was macOS gerade eingestellt hat
+  · **Appearance can be chosen**: “Match System”, “Light” or “Dark” (Settings → General → Appearance) – independent of what macOS is set to
+- **Solarized** als neue Farbstimmung: cremefarbene bzw. tief petrolfarbene Flächen und die acht Solarized-Akzentfarben für Ordner, Profilbilder, Auswahl, Knöpfe und Links. Hell und Dunkel folgen dem Erscheinungsbild
+  · **Solarized** as a new colour mood: cream or deep teal surfaces and the eight Solarized accents for folders, pictures, selection, buttons and links. Light and dark follow the appearance
+
 ## [1.16.0] – 2026-11-26
 
 - **In der Konversation suchen** (⌘F oder die Lupe neben dem Betreff): E-Mails, die den Text enthalten, werden aufgeklappt und ins Bild geholt, die Fundstellen im Text markiert; ↩ springt zur nächsten. Das Postfach durchsucht jetzt ⌥⌘F

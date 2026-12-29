@@ -103,7 +103,6 @@ struct HTMLMessageView: NSViewRepresentable {
         pre { white-space: pre-wrap; }
         .mailmeg-plain { white-space: pre-wrap; font-family: -apple-system, sans-serif; font-size: 13px; line-height: 1.45; }
         blockquote { margin-left: 0.5em; padding-left: 0.8em; border-left: 2px solid #B1CBFA; }
-        .mailmeg-plain a { color: #7971EA; }
         details.mailmeg-quote { margin: 10px 0 2px; }
         details.mailmeg-quote > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
           -webkit-user-select: none; font: 600 11px -apple-system, sans-serif; color: #6A63D8; background: #ECEEFE;
@@ -116,14 +115,7 @@ struct HTMLMessageView: NSViewRepresentable {
         details.mailmeg-quote[open] > summary { margin-bottom: 10px; }
         .mailmeg-quoted { color: #6B6E8C; border-left: 2px solid #B1CBFA; padding-left: 10px; }
         mark.mailmeg-find { background: #FFE066; color: #1B1B1F; border-radius: 3px; padding: 0 1px; }
-        html.plain, html.plain body { background: #FAF7FF; }
-        @media (prefers-color-scheme: dark) {
-          html.plain, html.plain body { background: #272445; color: #E9E7FB; }
-          .mailmeg-plain a { color: #B1CBFA; }
-          html.plain details.mailmeg-quote > summary { color: #C9CCFF; background: #34365C; }
-          html.plain details.mailmeg-quote > summary:hover { background: #3F4170; }
-          html.plain .mailmeg-quoted { color: #A3A6C9; border-left-color: #4A4D80; }
-        }
+        \(Theme.plainMailCSS)
         </style>
         </head>
         <body><div id="mailmeg-root">\(body)</div></body>

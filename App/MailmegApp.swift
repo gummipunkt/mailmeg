@@ -20,6 +20,7 @@ struct MailmegApp: App {
         WindowGroup(tr("Neue E-Mail", "New Message"), id: "compose", for: ComposeDraft.self) { $draft in
             ComposeView(draft: draft ?? model.newDraft())
                 .environment(model)
+                .themed()
         }
         .defaultSize(width: 700, height: 600)
         .windowToolbarStyle(.unified(showsTitle: true))
@@ -27,6 +28,7 @@ struct MailmegApp: App {
         WindowGroup(tr("Neuer Termin", "New Event"), id: "event", for: EventDraft.self) { $draft in
             EventEditorView(draft: draft ?? model.newEventDraft())
                 .environment(model)
+                .themed()
         }
         .defaultSize(width: 560, height: 560)
         .windowToolbarStyle(.unified(showsTitle: true))
@@ -35,6 +37,7 @@ struct MailmegApp: App {
             if let request {
                 SourceView(request: request)
                     .environment(model)
+                    .themed()
             }
         }
         .defaultSize(width: 820, height: 620)
@@ -43,6 +46,7 @@ struct MailmegApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .themed()
         }
     }
 }

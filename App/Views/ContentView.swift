@@ -5,6 +5,8 @@ struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.undoManager) private var undoManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(AppSettings.appearanceKey) private var appearance = AppSettings.Appearance.system.rawValue
+    @AppStorage(AppSettings.colorMoodKey) private var colorMood = ColorMood.aurora.rawValue
 
     var body: some View {
         GeometryReader { proxy in
@@ -18,6 +20,8 @@ struct ContentView: View {
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
+            // Solarized has its own colours everywhere: switching to or from it rebuilds the window.
+            .id(colorMood == ColorMood.solarized.rawValue)
             // Every column draws its part of one backdrop; for that it needs the window's size.
             .environment(\.windowSize, CGSize(
                 width: proxy.size.width + proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing,
@@ -31,10 +35,9 @@ struct ContentView: View {
         .transaction { transaction in
             if reduceMotion { transaction.animation = nil }
         }
+        .themed()
+        .onChange(of: appearance, initial: true) { Self.apply(appearance) }
         .task {
-            if LaunchOptions.dark {
-                NSApp.appearance = NSAppearance(named: .darkAqua)
-            }
             await model.start()
         }
         .alert(
@@ -47,6 +50,21 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
+        }
+    }
+}
+
+extension ContentView {
+    /// Light, dark or the system's choice, for all windows of the app.
+    static func apply(_ appearance: String) {
+        if LaunchOptions.dark {
+            NSApp.appearance = NSAppearance(named: .darkAqua)
+            return
+        }
+        switch AppSettings.Appearance(rawValue: appearance) ?? .system {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         }
     }
 }

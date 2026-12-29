@@ -18,55 +18,207 @@ enum Theme {
     /// A label's colour, made readable on the light pastel surfaces: Gmail allows very pale
     /// label colours (even white), which would vanish as an icon or as text.
     static func labelColor(hex: String?) -> Color {
-        guard let hex, let color = NSColor(Color(hex: hex)).usingColorSpace(.sRGB) else { return Palette.periwinkle }
+        guard let hex, let color = NSColor(Color(hex: hex)).usingColorSpace(.sRGB) else { return neutralTint }
         var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
         color.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         if saturation < 0.12 {
             // White, grey or black: a neutral that shows in both appearances.
-            return brightness > 0.8 || brightness < 0.25 ? Palette.periwinkle : Color(hue: hue, saturation: saturation, brightness: 0.55)
+            return brightness > 0.8 || brightness < 0.25 ? neutralTint : Color(hue: hue, saturation: saturation, brightness: 0.55)
         }
         return Color(hue: hue, saturation: max(saturation, 0.55), brightness: min(max(brightness, 0.55), 0.82))
     }
 
+    // MARK: Tokens
+    //
+    // Two families of colours: the app's own violet one (used by the moods Aurora, Lagoon,
+    // Sunset and Pastel) and Solarized. Which one applies is read from the settings each
+    // time; the window is rebuilt when the family changes.
+
+    static var isSolarized: Bool { ColorMood.current == .solarized }
+    private static var tokens: ThemeTokens { isSolarized ? .solarized : .standard }
+
+    /// The accent: violet, or Solarized's blue.
+    static var accent: Color { tokens.accent }
+    /// The colour of labels and folders that have none of their own.
+    static var neutralTint: Color { tokens.neutralTint }
+    /// Text, where the family has its own (Solarized); nil for the system's.
+    static var text: Color? { tokens.text }
+
     /// Fallback tones of the backdrop, for the few places that need one flat colour.
-    static let backdropTop = Color(light: "#E4D9FF", dark: "#1B1638")
-    static let backdropMiddle = Color(light: "#E6E4FF", dark: "#181733")
-    static let backdropBottom = Color(light: "#DDE3FF", dark: "#171A36")
+    static var backdropTop: Color { tokens.backdropTop }
+    static var backdropBottom: Color { tokens.backdropBottom }
+
+    /// The colour of the floating sheets (message list, conversation, calendar), before
+    /// the opacity chosen in Settings.
+    static func sheetBase(dark: Bool) -> Color { dark ? tokens.sheetDark : tokens.sheetLight }
+    /// How much of the chosen sheet opacity applies in dark appearance.
+    static var darkSheetFactor: Double { tokens.darkSheetFactor }
 
     /// Cards and text fields on a sheet or on the backdrop: a lighter layer of the same frost.
-    static let cardFill = Color(light: "#FFFFFF", 0.74, dark: "#FFFFFF", 0.07)
+    static var cardFill: Color { tokens.cardFill }
     /// Small surfaces that have to cover what is underneath: the selected segment of a
     /// switch, hover buttons, event cards.
-    static let solidCard = Color(light: "#FFFFFF", dark: "#2B2749")
+    static var solidCard: Color { tokens.solidCard }
     /// Subtle fills: chips, counters, banners, search fields.
-    static let tint = Color(light: "#6F4DFF", 0.10, dark: "#B3A6FF", 0.17)
+    static var tint: Color { tokens.tint }
     /// Lines and outlines.
-    static let hairline = Color(light: "#D9D0F7", dark: "#3D3870", lightContrast: "#8E82C9", darkContrast: "#8C84D6")
+    static var hairline: Color { tokens.hairline }
     /// The light edge of sheets and cards.
-    static let cardStroke = Color(light: "#FFFFFF", 0.85, dark: "#FFFFFF", 0.10)
+    static var cardStroke: Color { tokens.cardStroke }
     /// Fill of the selected row in lists.
-    static let selection = Color(light: "#E4DAFF", dark: "#3D3678", lightContrast: "#C9B8FF", darkContrast: "#564BB0")
+    static var selection: Color { tokens.selection }
     /// Soft coloured shadow under small floating elements.
-    static let shadow = Color(light: "#4B2FC0", dark: "#000000")
+    static var shadow: Color { tokens.shadow }
 
-    /// Prominent buttons: two tones of violet.
-    static let accentGradient = LinearGradient(
-        colors: [Color(hex: "#8F6BFF"), Color(hex: "#6C4CF1")],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
+    /// Prominent buttons: two tones of the accent.
+    static var accentGradient: LinearGradient {
+        LinearGradient(colors: tokens.accentGradient, startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// Avatar gradients (top, bottom); the initials are white.
+    static var avatarStyles: [(Color, Color)] { tokens.avatarStyles }
+
+    /// The colour of a mailbox in the sidebar.
+    static func folderColor(_ labelID: String) -> Color {
+        tokens.folderColors[labelID] ?? tokens.neutralTint
+    }
+
+    /// Colours for mail shown as plain text (a web page of its own): background, text,
+    /// link, quote text and quote line, for light and dark appearance.
+    static var plainMailCSS: String { tokens.plainMailCSS }
+}
+
+/// One family of colours.
+struct ThemeTokens {
+    let accent: Color
+    let neutralTint: Color
+    let text: Color?
+    let backdropTop: Color
+    let backdropBottom: Color
+    let sheetLight: Color
+    let sheetDark: Color
+    let darkSheetFactor: Double
+    let cardFill: Color
+    let solidCard: Color
+    let tint: Color
+    let hairline: Color
+    let cardStroke: Color
+    let selection: Color
+    let shadow: Color
+    let accentGradient: [Color]
+    let avatarStyles: [(Color, Color)]
+    let folderColors: [String: Color]
+    let plainMailCSS: String
+
+    private static func plainCSS(
+        light: (background: String, text: String, link: String, quote: String, line: String, pill: String, pillText: String),
+        dark: (background: String, text: String, link: String, quote: String, line: String, pill: String, pillText: String)
+    ) -> String {
+        """
+        html.plain, html.plain body { background: \(light.background); color: \(light.text); }
+        html.plain .mailmeg-plain a { color: \(light.link); }
+        html.plain .mailmeg-quoted { color: \(light.quote); border-left-color: \(light.line); }
+        html.plain details.mailmeg-quote > summary { color: \(light.pillText); background: \(light.pill); }
+        html.plain details.mailmeg-quote > summary:hover { background: \(light.pill); filter: brightness(0.96); }
+        @media (prefers-color-scheme: dark) {
+          html.plain, html.plain body { background: \(dark.background); color: \(dark.text); }
+          html.plain .mailmeg-plain a { color: \(dark.link); }
+          html.plain .mailmeg-quoted { color: \(dark.quote); border-left-color: \(dark.line); }
+          html.plain details.mailmeg-quote > summary { color: \(dark.pillText); background: \(dark.pill); }
+          html.plain details.mailmeg-quote > summary:hover { background: \(dark.pill); filter: brightness(1.18); }
+        }
+        """
+    }
+
+    /// Violet on white frost, on a colourful backdrop.
+    static let standard = ThemeTokens(
+        accent: Palette.violet,
+        neutralTint: Palette.periwinkle,
+        text: nil,
+        backdropTop: Color(light: "#E4D9FF", dark: "#1B1638"),
+        backdropBottom: Color(light: "#DDE3FF", dark: "#171A36"),
+        sheetLight: Color(hex: "#FFFFFF"),
+        sheetDark: Color(hex: "#100D26"),
+        darkSheetFactor: 0.76,
+        cardFill: Color(light: "#FFFFFF", 0.74, dark: "#FFFFFF", 0.07),
+        solidCard: Color(light: "#FFFFFF", dark: "#2B2749"),
+        tint: Color(light: "#6F4DFF", 0.10, dark: "#B3A6FF", 0.17),
+        hairline: Color(light: "#D9D0F7", dark: "#3D3870", lightContrast: "#8E82C9", darkContrast: "#8C84D6"),
+        cardStroke: Color(light: "#FFFFFF", 0.85, dark: "#FFFFFF", 0.10),
+        selection: Color(light: "#E4DAFF", dark: "#3D3678", lightContrast: "#C9B8FF", darkContrast: "#564BB0"),
+        shadow: Color(light: "#4B2FC0", dark: "#000000"),
+        accentGradient: [Color(hex: "#8F6BFF"), Color(hex: "#6C4CF1")],
+        avatarStyles: [
+            (Color(hex: "#A78BFF"), Color(hex: "#6C4CF1")),
+            (Color(hex: "#FF9CC2"), Color(hex: "#EC4F93")),
+            (Color(hex: "#6CC0FF"), Color(hex: "#2F86F6")),
+            (Color(hex: "#4FDCC4"), Color(hex: "#12A38D")),
+            (Color(hex: "#FFB877"), Color(hex: "#F47A3A")),
+            (Color(hex: "#C79BFF"), Color(hex: "#9A4DE8")),
+            (Color(hex: "#FFD166"), Color(hex: "#E89200")),
+            (Color(hex: "#7FE3A2"), Color(hex: "#22A862")),
+        ],
+        folderColors: [
+            SystemLabel.inbox: Palette.violet,
+            SystemLabel.starred: Color(hex: "#F2A900"),
+            SystemLabel.important: Color(hex: "#F2784B"),
+            SystemLabel.sent: Color(hex: "#3B9BF5"),
+            SystemLabel.draft: Color(hex: "#E7689A"),
+            AccountSession.allMailID: Color(hex: "#2BB5A3"),
+            SystemLabel.spam: Color(hex: "#E5534B"),
+            SystemLabel.trash: Color(hex: "#7B839A"),
+        ],
+        plainMailCSS: plainCSS(
+            light: ("#FAF7FF", "#1D1D1F", "#7971EA", "#6B6E8C", "#B1CBFA", "#ECEEFE", "#6A63D8"),
+            dark: ("#272445", "#E9E7FB", "#B1CBFA", "#A3A6C9", "#4A4D80", "#34365C", "#C9CCFF")
+        )
     )
 
-    /// Vivid avatar gradients (top, bottom); the initials are white.
-    static let avatarStyles: [(Color, Color)] = [
-        (Color(hex: "#A78BFF"), Color(hex: "#6C4CF1")),
-        (Color(hex: "#FF9CC2"), Color(hex: "#EC4F93")),
-        (Color(hex: "#6CC0FF"), Color(hex: "#2F86F6")),
-        (Color(hex: "#4FDCC4"), Color(hex: "#12A38D")),
-        (Color(hex: "#FFB877"), Color(hex: "#F47A3A")),
-        (Color(hex: "#C79BFF"), Color(hex: "#9A4DE8")),
-        (Color(hex: "#FFD166"), Color(hex: "#E89200")),
-        (Color(hex: "#7FE3A2"), Color(hex: "#22A862")),
-    ]
+    /// Solarized by Ethan Schoonover: cream and deep teal with eight accents. Light and
+    /// dark follow the appearance.
+    static let solarized = ThemeTokens(
+        accent: Color(hex: "#268BD2"),
+        neutralTint: Color(hex: "#6C71C4"),
+        // Darker than Solarized's own body text, for small type: its darkest and lightest tones.
+        text: Color(light: "#073642", dark: "#EEE8D5"),
+        backdropTop: Color(light: "#EEE8D5", dark: "#002B36"),
+        backdropBottom: Color(light: "#E9E2CC", dark: "#00252F"),
+        sheetLight: Color(hex: "#FDF6E3"),
+        sheetDark: Color(hex: "#073642"),
+        darkSheetFactor: 0.92,
+        cardFill: Color(light: "#FFFCF0", 0.72, dark: "#FFFFFF", 0.05),
+        solidCard: Color(light: "#FFFBEE", dark: "#0B4252"),
+        tint: Color(light: "#268BD2", 0.11, dark: "#268BD2", 0.24),
+        hairline: Color(light: "#DDD6C1", dark: "#0E4A5A", lightContrast: "#93A1A1", darkContrast: "#586E75"),
+        cardStroke: Color(light: "#FFFFFF", 0.55, dark: "#FFFFFF", 0.07),
+        selection: Color(light: "#DCE6E4", dark: "#0A4A5C", lightContrast: "#B9D3DC", darkContrast: "#156A82"),
+        shadow: Color(light: "#586E75", dark: "#000000"),
+        accentGradient: [Color(hex: "#3C9BDC"), Color(hex: "#268BD2")],
+        avatarStyles: [
+            (Color(hex: "#3C9BDC"), Color(hex: "#268BD2")),
+            (Color(hex: "#3DB5AC"), Color(hex: "#2AA198")),
+            (Color(hex: "#9CAF1A"), Color(hex: "#859900")),
+            (Color(hex: "#C99A12"), Color(hex: "#B58900")),
+            (Color(hex: "#DB5F2B"), Color(hex: "#CB4B16")),
+            (Color(hex: "#E44C49"), Color(hex: "#DC322F")),
+            (Color(hex: "#DC4E95"), Color(hex: "#D33682")),
+            (Color(hex: "#8286D2"), Color(hex: "#6C71C4")),
+        ],
+        folderColors: [
+            SystemLabel.inbox: Color(hex: "#268BD2"),
+            SystemLabel.starred: Color(hex: "#B58900"),
+            SystemLabel.important: Color(hex: "#CB4B16"),
+            SystemLabel.sent: Color(hex: "#2AA198"),
+            SystemLabel.draft: Color(hex: "#D33682"),
+            AccountSession.allMailID: Color(hex: "#859900"),
+            SystemLabel.spam: Color(hex: "#DC322F"),
+            SystemLabel.trash: Color(hex: "#839496"),
+        ],
+        plainMailCSS: plainCSS(
+            light: ("#FDF6E3", "#073642", "#268BD2", "#657B83", "#93A1A1", "#EEE8D5", "#268BD2"),
+            dark: ("#073642", "#EEE8D5", "#2AA198", "#93A1A1", "#586E75", "#0B4252", "#93A1A1")
+        )
+    )
 }
 
 extension Color {
@@ -165,7 +317,7 @@ struct LabelChip: View {
     let label: GmailLabel
 
     var body: some View {
-        let color = label.color?.backgroundColor == nil ? Palette.violet : Theme.labelColor(hex: label.color?.backgroundColor)
+        let color = label.color?.backgroundColor == nil ? Theme.accent : Theme.labelColor(hex: label.color?.backgroundColor)
         Text(label.name.components(separatedBy: "/").last ?? label.name)
             .font(.system(size: 10.5, weight: .medium))
             .padding(.horizontal, 7)
@@ -262,9 +414,14 @@ struct VisualEffectView: NSViewRepresentable {
 
 /// The colours of the window's backdrop, chosen in Settings.
 enum ColorMood: String, CaseIterable, Identifiable {
-    case aurora, lagoon, sunset, pastel
+    case aurora, lagoon, sunset, pastel, solarized
 
     var id: String { rawValue }
+
+    /// The mood chosen in Settings.
+    static var current: ColorMood {
+        ColorMood(rawValue: UserDefaults.standard.string(forKey: AppSettings.colorMoodKey) ?? "") ?? .aurora
+    }
 
     var title: String {
         switch self {
@@ -272,6 +429,7 @@ enum ColorMood: String, CaseIterable, Identifiable {
         case .lagoon: return tr("Lagune", "Lagoon")
         case .sunset: return tr("Abendrot", "Sunset")
         case .pastel: return tr("Pastell", "Pastel")
+        case .solarized: return "Solarized"
         }
     }
 
@@ -314,6 +472,10 @@ enum ColorMood: String, CaseIterable, Identifiable {
             palette = ("#231025", "#281316", [("#C4307A", 0.56), ("#C25E1B", 0.42), ("#6B3FD0", 0.44), ("#9A3B5C", 0.38)])
         case (.pastel, false):
             palette = ("#EDE6FF", "#E6ECFF", [("#DAD0FF", 0.55), ("#DCE0FF", 0.5), ("#DCE6FF", 0.55), ("#E4DCFF", 0.4)])
+        case (.solarized, false):
+            palette = ("#EEE8D5", "#E9E2CC", [("#268BD2", 0.20), ("#2AA198", 0.18), ("#B58900", 0.14), ("#6C71C4", 0.16)])
+        case (.solarized, true):
+            palette = ("#002B36", "#00252F", [("#268BD2", 0.26), ("#2AA198", 0.20), ("#B58900", 0.10), ("#6C71C4", 0.18)])
         case (.pastel, true):
             palette = ("#1D1936", "#191C38", [("#2B2452", 0.6), ("#22244A", 0.5), ("#1D2550", 0.55), ("#241F48", 0.4)])
         }
@@ -517,10 +679,10 @@ extension View {
     @ViewBuilder
     func prominentGlass<S: InsettableShape>(in shape: S) -> some View {
         if #available(macOS 26.0, *) {
-            glassEffect(Glass.regular.tint(Palette.violet).interactive(), in: shape)
+            glassEffect(Glass.regular.tint(Theme.accent).interactive(), in: shape)
         } else {
             background(shape.fill(Theme.accentGradient))
-                .shadow(color: Palette.violet.opacity(0.35), radius: 6, y: 2)
+                .shadow(color: Theme.accent.opacity(0.35), radius: 6, y: 2)
         }
     }
 
@@ -530,7 +692,7 @@ extension View {
         if #available(macOS 26.0, *) {
             glassEffect(Glass.regular, in: Capsule())
         } else {
-            background(Capsule().fill(Palette.violet.opacity(0.1)))
+            background(Capsule().fill(Theme.accent.opacity(0.1)))
         }
     }
 }
@@ -571,7 +733,8 @@ private struct FloatingPanelModifier: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
-        let fill = colorScheme == .dark ? Color(hex: "#100D26").opacity(opacity * 0.76) : Color.white.opacity(opacity)
+        let isDark = colorScheme == .dark
+        let fill = Theme.sheetBase(dark: isDark).opacity(isDark ? opacity * Theme.darkSheetFactor : opacity)
         content
             .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
@@ -579,6 +742,25 @@ private struct FloatingPanelModifier: ViewModifier {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(Theme.cardStroke)
             )
+    }
+}
+
+/// The accent and, where a family has its own, the text colour for everything in a window.
+private struct ThemedModifier: ViewModifier {
+    @AppStorage(AppSettings.colorMoodKey) private var moodName = ColorMood.aurora.rawValue
+
+    func body(content: Content) -> some View {
+        let tokens: ThemeTokens = moodName == ColorMood.solarized.rawValue ? .solarized : .standard
+        content
+            .tint(tokens.accent)
+            .foregroundStyle(tokens.text.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.primary))
+    }
+}
+
+extension View {
+    /// Put on the content of every window.
+    func themed() -> some View {
+        modifier(ThemedModifier())
     }
 }
 
@@ -827,7 +1009,7 @@ struct ToolbarIconLabel: View {
             .font(.system(size: 13.5, weight: .medium))
             .foregroundStyle(isActive ? Color.accentColor : Color.primary.opacity(0.78))
             .frame(width: 34, height: 26)
-            .background(Capsule().fill(Palette.violet.opacity(isHovering ? 0.14 : 0)))
+            .background(Capsule().fill(Theme.accent.opacity(isHovering ? 0.14 : 0)))
             .contentShape(Rectangle())
             .onHover { isHovering = $0 }
             .animation(.easeOut(duration: 0.12), value: isHovering)

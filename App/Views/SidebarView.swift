@@ -117,10 +117,10 @@ struct SidebarView: View {
         // The selected mailbox is a white pill instead of the system's grey highlight.
         .listRowBackground(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isDropTarget ? Palette.violet.opacity(0.22) : isSelected ? Theme.cardFill : Color.clear)
+                .fill(isDropTarget ? Theme.accent.opacity(0.22) : isSelected ? Theme.cardFill : Color.clear)
                 .overlay(
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Palette.violet.opacity(isDropTarget ? 0.9 : 0), lineWidth: 1.5)
+                        .strokeBorder(Theme.accent.opacity(isDropTarget ? 0.9 : 0), lineWidth: 1.5)
                 )
                 .padding(.horizontal, 8)
         )
@@ -140,17 +140,7 @@ struct SidebarView: View {
 
     private func tint(for item: SidebarItem) -> Color {
         if let hex = item.colorHex { return Theme.labelColor(hex: hex) }
-        switch item.id {
-        case SystemLabel.inbox: return Palette.violet
-        case SystemLabel.starred: return Color(hex: "#F2A900")
-        case SystemLabel.important: return Color(hex: "#F2784B")
-        case SystemLabel.sent: return Color(hex: "#3B9BF5")
-        case SystemLabel.draft: return Color(hex: "#E7689A")
-        case AccountSession.allMailID: return Color(hex: "#2BB5A3")
-        case SystemLabel.spam: return Color(hex: "#E5534B")
-        case SystemLabel.trash: return Color(hex: "#7B839A")
-        default: return Palette.periwinkle
-        }
+        return Theme.folderColor(item.id)
     }
 }
 

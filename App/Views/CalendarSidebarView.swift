@@ -79,7 +79,7 @@ struct MiniMonthView: View {
                     .background {
                         if isSelectedWeek {
                             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .fill(Palette.violet.opacity(0.1))
+                                .fill(Theme.accent.opacity(0.1))
                         }
                     }
                 }

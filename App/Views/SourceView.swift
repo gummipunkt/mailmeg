@@ -232,7 +232,7 @@ struct ReadOnlyTextView: NSViewRepresentable {
         var headerEnd = ns.range(of: "\r\n\r\n").location
         if headerEnd == NSNotFound { headerEnd = ns.range(of: "\n\n").location }
         if headerEnd == NSNotFound { headerEnd = min(ns.length, 200_000) }
-        let accent = NSColor(Palette.violet)
+        let accent = NSColor(Theme.accent)
         let bold = NSFont.monospacedSystemFont(ofSize: 11.5, weight: .semibold)
         if let regex = try? NSRegularExpression(pattern: "^[A-Za-z0-9-]+:", options: .anchorsMatchLines) {
             for match in regex.matches(in: text, range: NSRange(location: 0, length: headerEnd)) {

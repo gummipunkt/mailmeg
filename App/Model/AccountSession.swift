@@ -17,7 +17,7 @@ struct SidebarItem: Identifiable, Hashable {
 @MainActor
 @Observable
 final class AccountSession: Identifiable {
-    static let allMailID = "__ALL_MAIL__"
+    nonisolated static let allMailID = "__ALL_MAIL__"
 
     let email: String
     nonisolated var id: String { email }

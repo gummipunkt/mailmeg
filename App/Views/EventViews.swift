@@ -103,7 +103,7 @@ struct InvitationCard: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 3)
-                .background(Palette.violet)
+                .background(Theme.accent)
             Text(date.map { "\(Calendar.current.component(.day, from: $0))" } ?? "–")
                 .font(.system(size: 22, weight: .semibold))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -32,6 +32,7 @@ private struct GeneralSettingsView: View {
     @AppStorage(AppSettings.faviconAvatarsKey) private var faviconAvatars = true
     @AppStorage(AppSettings.newestFirstKey) private var newestFirst = true
     @AppStorage(AppSettings.colorMoodKey) private var colorMood = ColorMood.aurora.rawValue
+    @AppStorage(AppSettings.appearanceKey) private var appearance = AppSettings.Appearance.system.rawValue
     @AppStorage(AppSettings.colorIntensityKey) private var colorIntensity = 1.0
     @AppStorage(AppSettings.sheetOpacityKey) private var sheetOpacity = 0.86
     @AppStorage(AppSettings.backdropTransparencyKey) private var backdropTransparency = 0.0
@@ -140,6 +141,12 @@ private struct GeneralSettingsView: View {
             }
 
             Section {
+                Picker(tr("Erscheinungsbild", "Appearance"), selection: $appearance) {
+                    ForEach(AppSettings.Appearance.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("settings.appearance")
+                .onChange(of: appearance) { ContentView.apply(appearance) }
                 LabeledContent(tr("Farbstimmung", "Colour mood")) {
                     HStack(spacing: 10) {
                         ForEach(ColorMood.allCases) { mood in

@@ -64,7 +64,7 @@ final class CalendarStore {
     }
 
     static func color(hex: String?) -> Color {
-        hex.map { Color(hex: $0) } ?? Palette.violet
+        hex.map { Color(hex: $0) } ?? Theme.accent
     }
 
     func setHidden(_ hidden: Bool, calendarID: String) {

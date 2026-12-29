@@ -3,6 +3,23 @@ import MailmegKit
 
 enum AppSettings {
     static let clientIDKey = "googleClientID"
+    /// Light, dark, or whatever the system is set to.
+    static let appearanceKey = "appearance"
+
+    enum Appearance: String, CaseIterable, Identifiable {
+        case system, light, dark
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .system: return tr("Wie das System", "Match System")
+            case .light: return tr("Hell", "Light")
+            case .dark: return tr("Dunkel", "Dark")
+            }
+        }
+    }
+
     /// The colours of the window's backdrop (`ColorMood`).
     static let colorMoodKey = "colorMood"
     /// How strong the backdrop's colours are (1 = as designed).
