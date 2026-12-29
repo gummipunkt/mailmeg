@@ -152,6 +152,63 @@ final class MailmegUITests: XCTestCase {
         waitForExpectations(timeout: 5)
     }
 
+    /// Solarized in light and dark: the colour family is a setting, passed here for the launch.
+    func testSolarizedTheme() {
+        for dark in [false, true] {
+            let app = launch(["--demo", "-colorMood", "solarized"] + (dark ? ["--dark"] : []))
+            let thread = element(app, "thread.t-projektplan")
+            XCTAssertTrue(thread.waitForExistence(timeout: 20))
+            thread.click()
+            XCTAssertTrue(element(app, "detail.subject").waitForExistence(timeout: 10))
+            sleep(2)
+            snapshot(dark ? "27-solarized-dunkel" : "26-solarized-hell", of: app.windows.firstMatch.screenshot())
+            app.terminate()
+        }
+    }
+
+    /// The local server for assistants answers Model Context Protocol requests with the demo
+    /// mailbox, offers what the access level allows and refuses a wrong token.
+    func testAssistantServerAnswersMCP() throws {
+        let port = 47833
+        let app = launch(["--demo", "-assistantEnabled", "YES", "-assistantToken", "uitest-token", "-assistantPort", "\(port)", "-assistantAccess", "drafts"])
+        XCTAssertTrue(element(app, "thread.t-projektplan").waitForExistence(timeout: 20))
+        sleep(2)
+
+        func post(_ body: String, token: String = "uitest-token") -> (status: Int, json: [String: Any]) {
+            var request = URLRequest(url: URL(string: "http://127.0.0.1:\(port)/mcp")!)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.httpBody = Data(body.utf8)
+            let done = expectation(description: "answer")
+            var status = 0
+            var json: [String: Any] = [:]
+            URLSession.shared.dataTask(with: request) { data, response, _ in
+                status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                json = (data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]) ?? [:]
+                done.fulfill()
+            }.resume()
+            wait(for: [done], timeout: 20)
+            return (status, json)
+        }
+
+        let initialize = post(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"uitest","version":"1"}}}"#)
+        XCTAssertEqual(initialize.status, 200, "The server should run on the chosen port")
+        let info = (initialize.json["result"] as? [String: Any])?["serverInfo"] as? [String: Any]
+        XCTAssertEqual(info?["name"] as? String, "mailmeg")
+
+        let list = post(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+        let tools = ((list.json["result"] as? [String: Any])?["tools"] as? [[String: Any]] ?? []).compactMap { $0["name"] as? String }
+        XCTAssertTrue(tools.contains("search_emails") && tools.contains("list_events") && tools.contains("create_draft"), "Tools of the “drafts” level: \(tools)")
+        XCTAssertFalse(tools.contains("send_email"), "Sending needs full access")
+
+        let search = post(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_emails","arguments":{"query":"Projektplan"}}}"#)
+        let content = ((search.json["result"] as? [String: Any])?["content"] as? [[String: Any]])?.first?["text"] as? String ?? ""
+        XCTAssertTrue(content.contains("Projektplan Q4"), "The search should find the demo conversation: \(content.prefix(300))")
+
+        XCTAssertEqual(post(#"{"jsonrpc":"2.0","id":4,"method":"ping"}"#, token: "wrong").status, 401, "A wrong token is refused")
+    }
+
     func testOnboardingAndDemo() {
         let app = launch(["--onboarding"])
         let demoButton = element(app, "onboarding.demo")

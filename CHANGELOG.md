@@ -5,6 +5,9 @@ All notable changes to MailMeG. Versions follow [Semantic Versioning](https://se
 
 ## [1.17.0] – 2026-12-29
 
+- **MCP-Server für Assistenten**: Claude (Code und Desktop) und andere Programme, die das Model Context Protocol sprechen, können E-Mails und Kalender von MailMeG nutzen – suchen, Konversationen lesen, Termine ansehen; je nach Freigabe auch Entwürfe schreiben und Termine anlegen oder senden, archivieren, löschen und Einladungen beantworten. Standard ist aus; eingeschaltet wird er unter Einstellungen → Assistenten, wo auch die fertigen Verbindungsangaben zum Kopieren stehen. Der Server ist nur auf dem eigenen Mac erreichbar, verlangt ein Kennwort und läuft, solange MailMeG geöffnet ist
+  · **MCP server for assistants**: Claude (Code and Desktop) and other programs that speak the Model Context Protocol can use MailMeG’s email and calendars – search, read conversations, look at events; depending on what you allow also write drafts and create events, or send, archive, delete and answer invitations. Off by default; switched on in Settings → Assistants, which also shows the connection details ready to copy. The server can only be reached on your own Mac, asks for a token and runs while MailMeG is open
+
 - **Erscheinungsbild wählbar**: „Wie das System“, „Hell“ oder „Dunkel“ (Einstellungen → Allgemein → Darstellung) – unabhängig davon, was macOS gerade eingestellt hat
   · **Appearance can be chosen**: “Match System”, “Light” or “Dark” (Settings → General → Appearance) – independent of what macOS is set to
 - **Solarized** als neue Farbstimmung: cremefarbene bzw. tief petrolfarbene Flächen und die acht Solarized-Akzentfarben für Ordner, Profilbilder, Auswahl, Knöpfe und Links. Hell und Dunkel folgen dem Erscheinungsbild

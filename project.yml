@@ -19,6 +19,12 @@ targets:
       - path: App
     dependencies:
       - package: MailmegKit
+      # The stdio bridge for assistants, next to the app's own executable.
+      - target: mailmeg-mcp
+        embed: true
+        link: false
+        copy:
+          destination: executables
     info:
       path: App/Info.plist
       properties:
@@ -38,6 +44,8 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
+        # The local server for assistants (MCP); it only listens on the loopback interface.
+        com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.personal-information.addressbook: true
     settings:
@@ -53,6 +61,22 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         DEVELOPMENT_TEAM: ""
         COMBINE_HIDPI_IMAGES: YES
+  mailmeg-mcp:
+    type: tool
+    platform: macOS
+    sources:
+      - path: MCPBridge
+    settings:
+      base:
+        PRODUCT_NAME: mailmeg-mcp
+        PRODUCT_BUNDLE_IDENTIFIER: de.mailmeg.mcp-bridge
+        SWIFT_VERSION: "5.0"
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        SKIP_INSTALL: YES
   MailmegUITests:
     type: bundle.ui-testing
     platform: macOS

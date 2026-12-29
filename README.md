@@ -80,6 +80,18 @@ mit Beispiel-E-Mails, Kalender und Einladung.
 - **Einladungen in E-Mails** als Karte mit Datum, Ort und Zusagen/Vielleicht/Absagen
 - **Termindetails** mit Ort, Google-Meet-Link, Teilnehmern und ihren Antworten
 
+### Assistenten (MCP)
+
+- **MCP-Server**: Claude Code, Claude Desktop und andere Programme, die das Model Context Protocol sprechen,
+  können E-Mails und Kalender über MailMeG nutzen (Einstellungen → Assistenten, standardmäßig aus)
+- **Drei Freigabestufen**: nur lesen · zusätzlich Entwürfe schreiben und Termine anlegen · alles, auch senden,
+  löschen und einladen
+- **Werkzeuge**: `search_emails`, `get_thread`, `list_labels`, `create_draft`, `send_email`, `modify_thread`,
+  `list_calendars`, `list_events`, `create_event`, `respond_to_event`, `delete_event`
+- **Nur lokal**: Der Server lauscht ausschließlich auf `127.0.0.1`, verlangt ein Kennwort und läuft, solange
+  MailMeG geöffnet ist. Für Programme, die einen Befehl starten statt eine Adresse zu öffnen, liegt die Brücke
+  `mailmeg-mcp` in der App
+
 ### Mitteilungen und Abruf
 
 - **Neue E-Mails** über die Gmail-History-API; **Abrufintervall** einstellbar von 30 Sekunden bis 1 Stunde

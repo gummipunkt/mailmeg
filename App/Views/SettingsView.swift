@@ -12,6 +12,8 @@ struct SettingsView: View {
                 .tabItem { Label(tr("Verfassen", "Composing"), systemImage: "square.and.pencil") }
             FilterSettingsView()
                 .tabItem { Label(tr("Filter", "Filters"), systemImage: "line.3.horizontal.decrease.circle") }
+            AssistantSettingsView()
+                .tabItem { Label(tr("Assistenten", "Assistants"), systemImage: "sparkles") }
             AccountsSettingsView()
                 .tabItem { Label(tr("Konten", "Accounts"), systemImage: "person.crop.circle") }
             AboutSettingsView()

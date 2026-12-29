@@ -56,6 +56,13 @@ public final class CalendarClient: Sendable {
         return try await eventPages(calendarID: calendarID, query: &query)
     }
 
+    /// One event by its id.
+    public func event(id: String, calendarID: String = "primary") async throws -> CalendarEvent {
+        var event: CalendarEvent = try await api.perform(makeRequest("calendars/\(Self.escape(calendarID))/events/\(Self.escape(id))", query: []))
+        event.calendarID = calendarID
+        return event
+    }
+
     /// Finds the event of an invitation by its iCalendar UID.
     public func events(iCalUID: String, calendarID: String = "primary") async throws -> [CalendarEvent] {
         var query = [URLQueryItem(name: "iCalUID", value: iCalUID)]

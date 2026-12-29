@@ -43,6 +43,8 @@ enum AppSection: Hashable {
 @Observable
 final class AppModel {
     private(set) var accounts: [AccountSession] = []
+    /// The local server through which assistants (Claude and others) use MailMeG, if switched on.
+    let assistant = AssistantServer()
     /// The main window's undo manager: mail actions can be undone with ⌘Z.
     @ObservationIgnored weak var undoManager: UndoManager?
     private(set) var mailbox: MailboxModel?
@@ -127,6 +129,7 @@ final class AppModel {
         lastRefresh = Date()
         updateDockBadge()
         startPolling()
+        assistant.attach(to: self)
         await loadTodayEvents()
     }
 

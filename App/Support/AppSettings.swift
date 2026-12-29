@@ -3,6 +3,12 @@ import MailmegKit
 
 enum AppSettings {
     static let clientIDKey = "googleClientID"
+    /// The local server for assistants (MCP): on or off, what it may do, where it listens.
+    static let assistantEnabledKey = "assistantEnabled"
+    static let assistantAccessKey = "assistantAccess"
+    static let assistantPortKey = "assistantPort"
+    static let assistantTokenKey = "assistantToken"
+
     /// Light, dark, or whatever the system is set to.
     static let appearanceKey = "appearance"
 
