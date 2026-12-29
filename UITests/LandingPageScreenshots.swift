@@ -56,8 +56,13 @@ final class LandingPageScreenshots: XCTestCase {
     func testMainWindow() {
         for (language, dark) in [("de", false), ("de", true), ("en", false), ("en", true)] {
             let app = launch(dark ? ["--dark"] : [], language: language)
+            let mode = dark ? "dark" : "light"
+            // Fokus layout: the inbox is the list alone, the conversation takes its place.
+            XCTAssertTrue(element(app, "thread.t-projektplan").waitForExistence(timeout: 20))
+            sleep(2)
+            save("\(language)-inbox-\(mode)", app.windows.firstMatch.screenshot())
             openProjectPlan(app)
-            save("\(language)-inbox-\(dark ? "dark" : "light")", app.windows.firstMatch.screenshot())
+            save("\(language)-conversation-\(mode)", app.windows.firstMatch.screenshot())
             app.terminate()
         }
     }

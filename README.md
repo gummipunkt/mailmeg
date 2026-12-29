@@ -6,7 +6,7 @@ und nicht über IMAP und nicht über eine eingebettete gmail.com-Seite.
 
 ## Funktionen
 
-![MailMeG mit Posteingang und Konversation](Design/Screenshots/landing-de-inbox-light.png)
+![MailMeG mit dem Posteingang](Design/Screenshots/landing-de-inbox-light.png)
 
 **Ohne Konto ausprobieren:** Im Willkommensbildschirm öffnet „Erst mal ohne Konto ausprobieren“ ein Demo-Postfach
 mit Beispiel-E-Mails, Kalender und Einladung.
@@ -221,7 +221,7 @@ Jeder Push baut die App außerdem per GitHub Actions auf macOS, führt Unit- und
 
 ## Screenshots für die Website
 
-Beispielbilder des Demo-Postfachs (Deutsch/Englisch, hell/dunkel: Posteingang, Kalender in Woche und Monat,
+Beispielbilder des Demo-Postfachs (Deutsch/Englisch, hell/dunkel: Posteingang, Konversation, Kalender in Woche und Monat,
 Einladung, Verfassen, Header, Einstellungen) liegen in
 `Design/Screenshots/` und werden bei jedem Push von der CI unter
 `https://github.com/gummipunkt/mailmeg/releases/download/screenshots/landing-de-inbox-light.png` usw. aktualisiert.
