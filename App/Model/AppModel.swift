@@ -310,6 +310,7 @@ final class AppModel {
         selectedThreadIDs = ids
         selectedThreadID = nil
         threadDetail = nil
+        isReading = false
     }
 
     /// Selects every conversation of the list (all results of a search), loading the
@@ -337,11 +338,58 @@ final class AppModel {
         mailbox?.threads.filter { selectedThreadIDs.contains($0.id) } ?? []
     }
 
-    func selectThread(_ threadID: String?) {
+    /// Fokus layout: a conversation is on screen, in place of the list.
+    private(set) var isReading = false
+
+    /// Whether the main window uses the Fokus layout (see `AppSettings.WindowLayout`).
+    var usesFocusLayout: Bool { AppSettings.windowLayout == .focus }
+
+    /// Fokus layout: shows a conversation in place of the list.
+    func openConversation(_ threadID: String) {
+        selectThread(threadID, open: true)
+    }
+
+    /// Fokus layout: back to the list. The conversation stays selected there, so the list
+    /// shows where one was.
+    func closeConversation() {
+        guard isReading else { return }
+        isReading = false
+        threadDetail = nil
+    }
+
+    /// After the layout was changed in Settings: what is selected is shown the new way.
+    func layoutChanged() {
+        if usesFocusLayout {
+            isReading = threadDetail != nil
+        } else {
+            isReading = false
+            if let selectedThreadID, threadDetail == nil, !isMultipleSelection {
+                selectThread(selectedThreadID)
+            }
+        }
+    }
+
+    /// Searches the open mailbox for `text` and shows the results in the list.
+    func search(_ text: String) {
+        guard let mailbox else { return }
+        closeConversation()
+        mailbox.searchText = text
+        mailbox.submitSearch()
+    }
+
+    /// Selects a conversation. In the classic layout that also shows it. In the Fokus layout
+    /// moving through the list only selects; `open` (a click, Return, a notification) shows it.
+    func selectThread(_ threadID: String?, open: Bool = false) {
         selectedThreadIDs = threadID.map { [$0] } ?? []
-        guard threadID != selectedThreadID || (threadID != nil && threadDetail == nil) else { return }
+        if threadID == nil {
+            isReading = false
+        } else if open, usesFocusLayout {
+            isReading = true
+        }
+        let loads = !usesFocusLayout || isReading
+        guard threadID != selectedThreadID || (threadID != nil && threadDetail == nil && loads) else { return }
         selectedThreadID = threadID
-        guard let mailbox, let threadID else {
+        guard let mailbox, let threadID, loads else {
             threadDetail = nil
             return
         }
@@ -381,7 +429,9 @@ final class AppModel {
         Task {
             let removed = await mailbox.perform(action, on: id)
             if removed, id == selectedThreadID {
-                // Move the selection to the next conversation, like Mail does.
+                // Move the selection to the next conversation, like Mail does. In the Fokus
+                // layout a conversation that is filed away gives the window back to the list.
+                if usesFocusLayout { isReading = false }
                 let remaining = mailbox.threads
                 if let position, !remaining.isEmpty {
                     selectThread(remaining[min(position, remaining.count - 1)].id)
@@ -742,7 +792,7 @@ final class AppModel {
         if selection?.accountID != accountID || mailbox?.thread(id: threadID) == nil {
             select(MailboxSelection(accountID: accountID, labelID: SystemLabel.inbox))
         }
-        selectThread(threadID)
+        selectThread(threadID, open: true)
     }
 
     /// "Mark as Read" / "Archive" from a notification.

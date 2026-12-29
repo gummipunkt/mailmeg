@@ -4,9 +4,12 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(AppSettings.windowLayoutKey) private var layoutName = AppSettings.WindowLayout.focus.rawValue
 
     var body: some View {
-        Group {
+        // The stored name makes the window follow the setting; the environment can override it.
+        let usesFocus = AppSettings.windowLayout == .focus
+        return Group {
             if model.section == .calendar, let calendarView = model.calendarView {
                 // The calendar takes the whole width next to the sidebar.
                 NavigationSplitView {
@@ -15,12 +18,15 @@ struct RootView: View {
                 } detail: {
                     CalendarMainView(view: calendarView)
                 }
+            } else if usesFocus {
+                FocusMailView()
             } else {
                 mail
             }
         }
         // Behind the glass sidebar of macOS 26 the window itself carries the backdrop.
         .windowBackdrop()
+        .onChange(of: layoutName) { model.layoutChanged() }
     }
 
     private var mail: some View {
@@ -50,7 +56,7 @@ struct RootView: View {
 
 /// The reading pane with its part of the window toolbar: the actions for the selected
 /// conversation (or for all selected ones).
-private struct MailDetailColumn: View {
+struct MailDetailColumn: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
 
@@ -234,7 +240,7 @@ private struct EmptyDetailView: View {
 
 /// Shown instead of a conversation while several are selected: what is selected and
 /// what can be done with all of them at once.
-private struct MultiSelectionView: View {
+struct MultiSelectionView: View {
     @Environment(AppModel.self) private var model
     let mailbox: MailboxModel
 

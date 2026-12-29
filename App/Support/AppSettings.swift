@@ -9,6 +9,33 @@ enum AppSettings {
     static let assistantPortKey = "assistantPort"
     static let assistantTokenKey = "assistantToken"
 
+    /// How the main window is built.
+    static let windowLayoutKey = "windowLayout"
+
+    enum WindowLayout: String, CaseIterable, Identifiable {
+        /// A slim rail, one wide list, and the conversation in place of the list.
+        case focus
+        /// Sidebar, list and reading pane side by side.
+        case classic
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .focus: return tr("Fokus", "Focus")
+            case .classic: return tr("Klassisch (drei Spalten)", "Classic (three columns)")
+            }
+        }
+    }
+
+    /// The chosen layout. MAILMEG_LAYOUT in the environment wins (used by the UI tests).
+    static var windowLayout: WindowLayout {
+        if let forced = ProcessInfo.processInfo.environment["MAILMEG_LAYOUT"].flatMap(WindowLayout.init(rawValue:)) {
+            return forced
+        }
+        return WindowLayout(rawValue: UserDefaults.standard.string(forKey: windowLayoutKey) ?? "") ?? .focus
+    }
+
     /// Light, dark, or whatever the system is set to.
     static let appearanceKey = "appearance"
 

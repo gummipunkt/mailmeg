@@ -109,6 +109,10 @@ struct MailCommands: Commands {
             Button(tr("Nächste Konversation", "Next Conversation")) { model.selectAdjacentThread(1) }
                 .keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 .disabled(model.mailbox?.threads.isEmpty ?? true)
+            // Fokus layout: from an open conversation back to the list.
+            Button(tr("Zurück zur Liste", "Back to the List")) { model.closeConversation() }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(!model.isReading)
             Divider()
             Button(tr("Termin aus E-Mail erstellen …", "Create Event from Email…")) {
                 if let draft = model.eventDraftFromSelectedMessage() { openWindow(value: draft) }

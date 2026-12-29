@@ -101,6 +101,7 @@ final class AccountSession: Identifiable {
     func title(forLabel id: String) -> String {
         if id == Self.allMailID { return tr("Alle Nachrichten", "All Mail") }
         if let system = Self.systemLabels.first(where: { $0.id == id }) { return system.title }
+        if let category = Self.categories.first(where: { $0.id == id }) { return category.title }
         return label(id: id)?.name.components(separatedBy: "/").last ?? id
     }
 
@@ -213,7 +214,24 @@ final class AccountSession: Identifiable {
 
     // MARK: - Quota-friendly helpers
 
-    static let countedSystemLabels: Set<String> = [SystemLabel.inbox, SystemLabel.spam]
+    static let countedSystemLabels: Set<String> = Set([SystemLabel.inbox, SystemLabel.spam] + categories.map { $0.id })
+
+    /// Gmail's categories, shown as bundles above the inbox of the Fokus layout.
+    private static let categories: [(id: String, title: String, systemImage: String)] = [
+        ("CATEGORY_UPDATES", tr("Benachrichtigungen", "Updates"), "bell"),
+        ("CATEGORY_PROMOTIONS", tr("Werbung", "Promotions"), "megaphone"),
+        ("CATEGORY_SOCIAL", tr("Soziale Netzwerke", "Social"), "person.2"),
+        ("CATEGORY_FORUMS", tr("Foren", "Forums"), "bubble.left.and.bubble.right"),
+    ]
+
+    /// Groups of mail with something unread in them: Gmail's categories and one's own labels.
+    var bundles: [SidebarItem] {
+        let categories = Self.categories.compactMap { category -> SidebarItem? in
+            guard let unread = label(id: category.id)?.threadsUnread, unread > 0 else { return nil }
+            return SidebarItem(id: category.id, title: category.title, systemImage: category.systemImage, unread: unread, indent: 0)
+        }
+        return categories + userItems.filter { $0.unread > 0 }
+    }
 
     /// Refreshes the counters of a few labels after a change. Calls within a short
     /// window are merged into one batch, so quick actions don't flood the API.

@@ -6,10 +6,14 @@ struct ThreadListView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Bindable var mailbox: MailboxModel
+    /// Fokus layout: one wide list, grouped by day, and a click shows the conversation
+    /// in place of the list.
+    var isFocus = false
     @AppStorage(AppSettings.swipeLeftKey) private var swipeLeft = AppSettings.SwipeAction.archive.rawValue
     @AppStorage(AppSettings.swipeRightKey) private var swipeRight = AppSettings.SwipeAction.trash.rawValue
     @AppStorage(AppSettings.arrowKeyActionsKey) private var arrowKeyActions = true
     @State private var swiper = RowSwiper()
+    @State private var clickGuard = ClickGuard()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +26,8 @@ struct ThreadListView: View {
         .padding(.horizontal, 8)
         .padding(.top, 2)
         .padding(.bottom, 10)
+        .frame(maxWidth: isFocus ? CGFloat(1040) : CGFloat.infinity)
+        .frame(maxWidth: .infinity)
         .onChange(of: mailbox.searchText) { _, newValue in
             if newValue.isEmpty, !mailbox.activeQuery.isEmpty {
                 mailbox.submitSearch()
@@ -35,84 +41,71 @@ struct ThreadListView: View {
     /// The system toolbar above the list: fetch and filter on the left, a new message on the right.
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItemGroup {
-            Button {
-                Task { await model.refreshAll() }
-            } label: {
-                Label(tr("Abrufen", "Get Mail"), systemImage: "arrow.clockwise")
-            }
-            .help(tr("Neue E-Mails abrufen (⇧⌘N)", "Get New Mail (⇧⌘N)"))
-            .accessibilityIdentifier("mailbox.refresh")
-
-            Menu {
-                Picker("Filter", selection: Binding(get: { mailbox.unreadOnly }, set: { mailbox.setUnreadOnly($0) })) {
-                    Label(tr("Alle E-Mails", "All Mail"), systemImage: "tray").tag(false)
-                    Label(tr("Nur ungelesene", "Unread Only"), systemImage: "envelope.badge").tag(true)
+        // While a conversation covers the list (Fokus layout), its buttons make way.
+        if !(isFocus && model.isReading) {
+            ToolbarItemGroup(placement: isFocus ? .navigation : .automatic) {
+                Button {
+                    Task { await model.refreshAll() }
+                } label: {
+                    Label(tr("Abrufen", "Get Mail"), systemImage: "arrow.clockwise")
                 }
-                .pickerStyle(.inline)
-                Divider()
-                Button(tr("Alle auswählen", "Select All")) { model.selectAllThreads() }
-                    .disabled(mailbox.threads.isEmpty)
-            } label: {
-                Label(tr("Filter", "Filter"), systemImage: mailbox.unreadOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .help(tr("Neue E-Mails abrufen (⇧⌘N)", "Get New Mail (⇧⌘N)"))
+                .accessibilityIdentifier("mailbox.refresh")
+
+                Menu {
+                    Picker("Filter", selection: Binding(get: { mailbox.unreadOnly }, set: { mailbox.setUnreadOnly($0) })) {
+                        Label(tr("Alle E-Mails", "All Mail"), systemImage: "tray").tag(false)
+                        Label(tr("Nur ungelesene", "Unread Only"), systemImage: "envelope.badge").tag(true)
+                    }
+                    .pickerStyle(.inline)
+                    Divider()
+                    Button(tr("Alle auswählen", "Select All")) { model.selectAllThreads() }
+                        .disabled(mailbox.threads.isEmpty)
+                } label: {
+                    Label(tr("Filter", "Filter"), systemImage: mailbox.unreadOnly ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                }
+                .menuIndicator(.hidden)
+                .help(mailbox.unreadOnly ? tr("Filter: nur ungelesene", "Filter: unread only") : tr("Filter", "Filter"))
+                .accessibilityIdentifier("mailbox.filter")
             }
-            .menuIndicator(.hidden)
-            .help(mailbox.unreadOnly ? tr("Filter: nur ungelesene", "Filter: unread only") : tr("Filter", "Filter"))
-            .accessibilityIdentifier("mailbox.filter")
         }
-        ToolbarFlexibleGap()
-        ToolbarItem {
-            Button {
-                openWindow(value: model.newDraft())
-            } label: {
-                Label(tr("Neue E-Mail", "New Message"), systemImage: "square.and.pencil")
+        // In the Fokus layout the rail carries the button for a new message.
+        if !isFocus {
+            ToolbarFlexibleGap()
+            ToolbarItem {
+                Button {
+                    openWindow(value: model.newDraft())
+                } label: {
+                    Label(tr("Neue E-Mail", "New Message"), systemImage: "square.and.pencil")
+                }
+                .buttonStyle(.borderedProminent)
+                .help(tr("Neue E-Mail (⌘N)", "New Message (⌘N)"))
+                .accessibilityIdentifier("compose")
             }
-            .buttonStyle(.borderedProminent)
-            .help(tr("Neue E-Mail (⌘N)", "New Message (⌘N)"))
-            .accessibilityIdentifier("compose")
         }
     }
 
     private var list: some View {
         let withoutSeparator = separatorlessIDs
         return List(selection: Binding(get: { model.selectedThreadIDs }, set: { model.setThreadSelection($0) })) {
-            ForEach(mailbox.threads) { thread in
-                ThreadRow(
-                    thread: thread,
-                    labels: mailbox.account.userLabels(in: thread.labelIDs).filter { $0.id != mailbox.labelID },
-                    isTrash: mailbox.labelID == SystemLabel.trash,
-                    showsImportant: mailbox.labelID != SystemLabel.important && thread.labelIDs.contains(SystemLabel.important),
-                    onAction: { model.perform($0, threadID: thread.id) }
-                )
-                .tag(thread.id)
-                .accessibilityIdentifier("thread.\(thread.id)")
-                .listRowSeparator(.hidden)
-                // A soft tint marks the selection instead of the table's solid highlight.
-                // A short line between two conversations, not across the whole width.
-                .overlay(alignment: .bottom) {
-                    if !withoutSeparator.contains(thread.id) {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.13))
-                            .frame(height: 1)
-                            .padding(.horizontal, 44)
-                            .allowsHitTesting(false)
+            if isFocus {
+                ForEach(dayGroups) { group in
+                    Section {
+                        ForEach(group.threads) { thread in
+                            row(thread, withoutSeparator: withoutSeparator)
+                        }
+                    } header: {
+                        Text(group.title)
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(.secondary)
+                            .textCase(.uppercase)
+                            .padding(.leading, 6)
+                            .accessibilityIdentifier("list.group.\(group.id)")
                     }
                 }
-                // Swiping with two fingers moves the row; what appears behind it is the action.
-                .offset(x: swiper.threadID == thread.id ? swiper.offset : 0)
-                .onHover { inside in
-                    if inside {
-                        swiper.hoveredID = thread.id
-                    } else if swiper.hoveredID == thread.id {
-                        swiper.hoveredID = nil
-                    }
-                }
-                .listRowBackground(rowBackground(for: thread))
-                .onAppear { mailbox.loadMoreIfNeeded(after: thread) }
-                // Drag onto a mailbox or label in the sidebar; a selected row takes the
-                // whole selection along.
-                .draggable(dragPayload(for: thread).text) {
-                    DragPreview(count: dragPayload(for: thread).threadIDs.count, subject: thread.subject)
+            } else {
+                ForEach(mailbox.threads) { thread in
+                    row(thread, withoutSeparator: withoutSeparator)
                 }
             }
             if mailbox.isLoadingMore {
@@ -132,9 +125,13 @@ struct ThreadListView: View {
                 contextMenu(for: thread)
             }
         } primaryAction: { ids in
-            guard ids.count == 1, let id = ids.first, let thread = mailbox.thread(id: id),
-                  thread.labelIDs.contains(SystemLabel.draft) else { return }
-            openDraft(thread)
+            guard ids.count == 1, let id = ids.first, let thread = mailbox.thread(id: id) else { return }
+            if thread.labelIDs.contains(SystemLabel.draft) {
+                openDraft(thread)
+            } else if isFocus {
+                // Return on the selected row shows the conversation.
+                model.openConversation(id)
+            }
         }
         // ⌘← / ⌘→ (or ⌥ with the arrows) do what swiping to the left or right does, for the
         // whole selection. Only while the list has the focus, so text fields keep these keys.
@@ -158,7 +155,8 @@ struct ThreadListView: View {
         .onAppear {
             // The handlers ask for the mailbox that is open at that moment.
             swiper.canSwipe = { [model] id, toLeft in
-                Self.swipeItem(toLeft: toLeft, threadID: id, mailbox: model.mailbox) != nil
+                // Not while a conversation covers the list (Fokus layout).
+                !model.isReading && Self.swipeItem(toLeft: toLeft, threadID: id, mailbox: model.mailbox) != nil
             }
             swiper.onCommit = { [model] id, toLeft in
                 if let item = Self.swipeItem(toLeft: toLeft, threadID: id, mailbox: model.mailbox) {
@@ -168,6 +166,87 @@ struct ThreadListView: View {
             swiper.start()
         }
         .onDisappear { swiper.stop() }
+    }
+
+    /// One conversation of the list.
+    private func row(_ thread: ThreadSummary, withoutSeparator: Set<String>) -> some View {
+        ThreadRow(
+            thread: thread,
+            labels: mailbox.account.userLabels(in: thread.labelIDs).filter { $0.id != mailbox.labelID },
+            isTrash: mailbox.labelID == SystemLabel.trash,
+            showsImportant: mailbox.labelID != SystemLabel.important && thread.labelIDs.contains(SystemLabel.important),
+            onAction: {
+                clickGuard.lastQuickAction = Date()
+                model.perform($0, threadID: thread.id)
+            }
+        )
+        .tag(thread.id)
+        .accessibilityIdentifier("thread.\(thread.id)")
+        // Fokus layout: a click shows the conversation. The list keeps handling the click
+        // too, for the selection and the keyboard focus.
+        .simultaneousGesture(TapGesture().onEnded { rowClicked(thread) }, including: isFocus ? .all : .subviews)
+        .listRowSeparator(.hidden)
+        // A soft tint marks the selection instead of the table's solid highlight.
+        // A short line between two conversations, not across the whole width.
+        .overlay(alignment: .bottom) {
+            if !withoutSeparator.contains(thread.id) {
+                Rectangle()
+                    .fill(Color.primary.opacity(0.13))
+                    .frame(height: 1)
+                    .padding(.horizontal, 44)
+                    .allowsHitTesting(false)
+            }
+        }
+        // Swiping with two fingers moves the row; what appears behind it is the action.
+        .offset(x: swiper.threadID == thread.id ? swiper.offset : 0)
+        .onHover { inside in
+            if inside {
+                swiper.hoveredID = thread.id
+            } else if swiper.hoveredID == thread.id {
+                swiper.hoveredID = nil
+            }
+        }
+        .listRowBackground(rowBackground(for: thread))
+        .onAppear { mailbox.loadMoreIfNeeded(after: thread) }
+        // Drag onto a mailbox or label in the sidebar; a selected row takes the
+        // whole selection along.
+        .draggable(dragPayload(for: thread).text) {
+            DragPreview(count: dragPayload(for: thread).threadIDs.count, subject: thread.subject)
+        }
+    }
+
+    /// Fokus layout: a plain click on a row opens the conversation. Clicks with ⌘ or ⇧ only
+    /// change the selection, and a click on one of the row's quick actions is not meant
+    /// for the conversation.
+    private func rowClicked(_ thread: ThreadSummary) {
+        let flags = NSEvent.modifierFlags
+        guard !flags.contains(.command), !flags.contains(.shift) else { return }
+        let id = thread.id
+        Task { @MainActor in
+            guard Date().timeIntervalSince(clickGuard.lastQuickAction) > 0.4, mailbox.thread(id: id) != nil else { return }
+            model.openConversation(id)
+        }
+    }
+
+    /// The list in sections by day, for the Fokus layout.
+    private var dayGroups: [DayGroup] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        var groups = [
+            DayGroup(id: 0, title: tr("Heute", "Today")),
+            DayGroup(id: 1, title: tr("Gestern", "Yesterday")),
+            DayGroup(id: 2, title: tr("Letzte 7 Tage", "Last 7 Days")),
+            DayGroup(id: 3, title: tr("Früher", "Earlier")),
+        ]
+        for thread in mailbox.threads {
+            var age = 0
+            if let date = thread.date {
+                age = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: today).day ?? 0
+            }
+            let index = age <= 0 ? 0 : age == 1 ? 1 : age < 7 ? 2 : 3
+            groups[index].threads.append(thread)
+        }
+        return groups.filter { !$0.threads.isEmpty }
     }
 
     /// The selection tint and, while a row is swiped aside, the action behind it.
@@ -195,6 +274,11 @@ struct ThreadListView: View {
             hidden.insert(threads[index - 1].id)
         }
         if let last = threads.last { hidden.insert(last.id) }
+        if isFocus {
+            for group in dayGroups {
+                if let last = group.threads.last { hidden.insert(last.id) }
+            }
+        }
         return hidden
     }
 
@@ -259,7 +343,7 @@ struct ThreadListView: View {
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(mailbox.title)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.system(size: isFocus ? 28 : 22, weight: .bold))
                         .tracking(-0.3)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -270,15 +354,70 @@ struct ThreadListView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 6)
+                if isFocus {
+                    SearchField(text: $mailbox.searchText, focusRequest: model.searchRequest) { mailbox.submitSearch() }
+                        .frame(maxWidth: 380)
+                }
             }
-            SearchField(text: $mailbox.searchText, focusRequest: model.searchRequest) { mailbox.submitSearch() }
+            if !isFocus {
+                SearchField(text: $mailbox.searchText, focusRequest: model.searchRequest) { mailbox.submitSearch() }
+            }
+            if isFocus, mailbox.activeQuery.isEmpty, !bundles.isEmpty {
+                bundleRow
+            }
             if !mailbox.activeQuery.isEmpty || model.isMultipleSelection {
                 selectionBar
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
+        .padding(.horizontal, isFocus ? 22 : 16)
+        .padding(.top, isFocus ? 20 : 16)
         .padding(.bottom, 10)
+    }
+
+    /// Fokus layout, inbox only: Gmail's categories and one's own labels that hold unread mail.
+    private var bundles: [SidebarItem] {
+        mailbox.labelID == SystemLabel.inbox ? mailbox.account.bundles : []
+    }
+
+    /// The bundles as a row of cards; a click opens the bundle.
+    private var bundleRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(bundles) { item in
+                    Button {
+                        model.select(MailboxSelection(accountID: mailbox.account.id, labelID: item.id))
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: item.systemImage)
+                                .symbolVariant(.fill)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 24, height: 24)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(item.colorHex.map { Theme.labelColor(hex: $0) } ?? Theme.folderColor(item.id))
+                                )
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(item.title)
+                                    .font(.system(size: 12.5, weight: .semibold))
+                                    .lineLimit(1)
+                                Text(tr("\(item.unread) ungelesen", "\(item.unread) unread"))
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                        .frame(height: 42)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.tint))
+                        .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .help(tr("\(item.title) öffnen", "Open \(item.title)"))
+                    .accessibilityIdentifier("bundle.\(item.id)")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Result count and selection buttons, shown for searches and when several
@@ -409,6 +548,19 @@ struct ThreadListView: View {
             Button(tr("In den Papierkorb", "Move to Trash")) { model.perform(.trash, threadID: thread.id) }
         }
     }
+}
+
+/// One section of the list in the Fokus layout.
+private struct DayGroup: Identifiable {
+    let id: Int
+    let title: String
+    var threads: [ThreadSummary] = []
+}
+
+/// Remembers when one of a row's quick actions was clicked, so that click does not also
+/// open the conversation.
+private final class ClickGuard {
+    var lastQuickAction = Date.distantPast
 }
 
 // MARK: - Swiping rows

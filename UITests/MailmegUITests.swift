@@ -12,6 +12,8 @@ final class MailmegUITests: XCTestCase {
     private func launch(_ arguments: [String], language: String = "de", environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments + ["--lang=\(language)"]
+        // The tests were written for the three columns; the Fokus layout has its own test.
+        app.launchEnvironment["MAILMEG_LAYOUT"] = "classic"
         for (name, value) in environment { app.launchEnvironment[name] = value }
         app.launch()
         app.activate()
@@ -165,6 +167,50 @@ final class MailmegUITests: XCTestCase {
             snapshot(dark ? "27-solarized-dunkel" : "26-solarized-hell", of: app.windows.firstMatch.screenshot())
             app.terminate()
         }
+    }
+
+    /// The Fokus layout: a rail instead of the sidebar, one list with the day next to it, and
+    /// a conversation that takes the list's place and gives it back.
+    func testFocusLayout() {
+        let app = launch(["--demo"], environment: ["MAILMEG_LAYOUT": "focus"])
+        let row = element(app, "thread.t-projektplan")
+        XCTAssertTrue(row.waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, "focus.rail").exists, "The rail replaces the sidebar")
+        XCTAssertTrue(element(app, "focus.day").exists, "The day is shown next to the inbox")
+        XCTAssertTrue(element(app, "list.group.0").exists || element(app, "list.group.1").exists, "The list is grouped by day")
+        sleep(1)
+        snapshot("28-fokus-posteingang", of: XCUIScreen.main.screenshot())
+
+        // A click opens the conversation in place of the list.
+        row.click()
+        let back = element(app, "focus.back")
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "A click shows the conversation with a way back")
+        XCTAssertTrue(element(app, "detail.reply").waitForExistence(timeout: 10), "The conversation brings its actions")
+        XCTAssertTrue(element(app, "focus.person.name").waitForExistence(timeout: 10), "The person is shown next to the conversation")
+        sleep(2)
+        snapshot("29-fokus-konversation", of: XCUIScreen.main.screenshot())
+
+        // Back to the list.
+        back.click()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: element(app, "focus.back"))
+        waitForExpectations(timeout: 10)
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Back shows the list again")
+
+        // The rail switches mailboxes, slim and wide.
+        element(app, "sidebar.SENT").click()
+        let title = element(app, "mailbox.title")
+        let sent = NSPredicate(format: "value == %@", "Gesendet")
+        expectation(for: sent, evaluatedWith: title)
+        waitForExpectations(timeout: 10)
+        element(app, "rail.expand").click()
+        let label = element(app, "sidebar.Label_3")
+        XCTAssertTrue(label.waitForExistence(timeout: 5), "The wide rail lists the labels")
+        sleep(1)
+        snapshot("30-fokus-leiste-breit", of: XCUIScreen.main.screenshot())
+        element(app, "rail.expand").click()
+        element(app, "sidebar.INBOX").click()
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
     }
 
     /// The local server for assistants answers Model Context Protocol requests with the demo

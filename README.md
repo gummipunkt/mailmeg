@@ -105,6 +105,9 @@ mit Beispiel-E-Mails, Kalender und Einladung.
 - **Native macOS-App** (SwiftUI, AppKit, WebKit) mit System-Toolbar und Liquid Glass (macOS 26+): kräftiger
   Farbverlauf als Fensterhintergrund, durchscheinende Flächen für Liste, Konversation und Kalender, Hell- und
   Dunkelmodus
+- **Fensteraufbau „Fokus“** (Standard): schmale Leiste mit den Postfächern, ein breiter, nach Tagen gruppierter
+  Posteingang mit Bündeln und „Dein Tag“ daneben; eine geöffnete Konversation tritt an die Stelle der Liste und
+  zeigt daneben die Person. Der klassische Aufbau mit drei Spalten bleibt wählbar (Einstellungen → Allgemein)
 - **Erscheinungsbild**: wie das System, hell oder dunkel
 - **Farbstimmungen**: Aurora, Lagune, Abendrot, ruhiges Pastell oder Solarized, dazu Farbintensität, Deckkraft
   der Flächen und ein stufenlos durchsichtiger Fensterhintergrund (Einstellungen → Allgemein)

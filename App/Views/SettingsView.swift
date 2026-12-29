@@ -35,6 +35,7 @@ private struct GeneralSettingsView: View {
     @AppStorage(AppSettings.newestFirstKey) private var newestFirst = true
     @AppStorage(AppSettings.colorMoodKey) private var colorMood = ColorMood.aurora.rawValue
     @AppStorage(AppSettings.appearanceKey) private var appearance = AppSettings.Appearance.system.rawValue
+    @AppStorage(AppSettings.windowLayoutKey) private var windowLayout = AppSettings.WindowLayout.focus.rawValue
     @AppStorage(AppSettings.colorIntensityKey) private var colorIntensity = 1.0
     @AppStorage(AppSettings.sheetOpacityKey) private var sheetOpacity = 0.86
     @AppStorage(AppSettings.backdropTransparencyKey) private var backdropTransparency = 0.0
@@ -143,6 +144,10 @@ private struct GeneralSettingsView: View {
             }
 
             Section {
+                Picker(tr("Fensteraufbau", "Window layout"), selection: $windowLayout) {
+                    ForEach(AppSettings.WindowLayout.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .accessibilityIdentifier("settings.windowLayout")
                 Picker(tr("Erscheinungsbild", "Appearance"), selection: $appearance) {
                     ForEach(AppSettings.Appearance.allCases) { Text($0.title).tag($0.rawValue) }
                 }
