@@ -98,7 +98,7 @@ struct MiniMonthView: View {
             VStack(spacing: 1) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.system(size: 12, weight: isToday || isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? Color.white : isToday ? Color.accentColor : Color.primary)
+                    .foregroundStyle(isSelected ? Color.white : isToday ? Theme.accent : Color.primary)
                     .opacity(view.isInDisplayedMonth(day) || isSelected ? 1 : 0.35)
                     .frame(width: 26, height: 24)
                     .background {
@@ -276,7 +276,7 @@ private struct WaitingCard: View {
             HStack(spacing: 10) {
                 Image(systemName: "envelope")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(CalendarFormat.title(entry.event))
                         .font(.system(size: 12.5, weight: .semibold))

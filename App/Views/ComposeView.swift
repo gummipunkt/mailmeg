@@ -89,7 +89,7 @@ struct ComposeView: View {
         HStack(spacing: 8) {
             Image(systemName: draft.kind == .forward ? "arrowshape.turn.up.right.fill" : "arrowshape.turn.up.left.fill")
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
             Text(embeddedTitle)
                 .font(.system(size: 12.5, weight: .semibold))
                 .lineLimit(1)
@@ -160,7 +160,7 @@ struct ComposeView: View {
                         withAnimation(.snappy(duration: 0.15)) { showsCcBcc.toggle() }
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Theme.accent)
                     .font(.system(size: 11.5, weight: .medium))
                 }
                 suggestionList(for: .to)
@@ -224,7 +224,7 @@ struct ComposeView: View {
                     actionPill(tr("Anhängen", "Attach"), systemImage: "paperclip")
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
                 .accessibilityLabel(tr("Anhängen", "Attach"))
                 .help(tr("Dateien anhängen (große Dateien gehen automatisch über Google Drive)", "Attach files (large files go via Google Drive automatically)"))
 
@@ -234,7 +234,7 @@ struct ComposeView: View {
                     actionPill("Google Drive", systemImage: "externaldrive.badge.icloud")
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
                 .accessibilityLabel("Google Drive")
                 .help(tr("Dateien über Google Drive senden – für große Dateien, ZIPs und Dateitypen, die Gmail sperrt", "Send files via Google Drive – for large files, ZIPs and file types Gmail blocks"))
                 .accessibilityIdentifier("compose.drive")
@@ -296,12 +296,12 @@ struct ComposeView: View {
         .overlay {
             if isDropTargeted {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
-                    .background(Color.accentColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [7, 5]))
+                    .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay {
                         Label(tr("Dateien hier ablegen, um sie anzuhängen", "Drop files here to attach them"), systemImage: "paperclip")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Theme.accent)
                     }
                     .padding(6)
                     .allowsHitTesting(false)
@@ -484,7 +484,7 @@ struct ComposeView: View {
                         .padding(.vertical, 5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(index == suggestionIndex ? Color.accentColor.opacity(0.15) : Color.clear)
+                                .fill(index == suggestionIndex ? Theme.accent.opacity(0.15) : Color.clear)
                         )
                         .contentShape(Rectangle())
                     }
@@ -566,7 +566,7 @@ struct ComposeView: View {
     private func driveChip(name: String, size: Int, progress: Double?, error: String?, remove: @escaping () -> Void) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "externaldrive.badge.icloud")
-                .foregroundStyle(error == nil ? Color.accentColor : Color.red)
+                .foregroundStyle(error == nil ? Theme.accent : Color.red)
             Text(name).lineLimit(1)
             if let error {
                 Text(error).foregroundStyle(.red).lineLimit(1)
@@ -589,7 +589,7 @@ struct ComposeView: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(Theme.tint, in: Capsule())
-        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(0.35), lineWidth: 0.8))
+        .overlay(Capsule().strokeBorder(Theme.accent.opacity(0.35), lineWidth: 0.8))
     }
 
     // MARK: - Google Drive
@@ -665,7 +665,7 @@ struct ComposeView: View {
     private func chip(name: String, size: Int, remove: @escaping () -> Void) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "doc.fill")
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
             Text(name).lineLimit(1)
             Text(Formatting.byteCount(size)).foregroundStyle(.secondary)
             Button(action: remove) {

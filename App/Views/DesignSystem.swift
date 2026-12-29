@@ -115,6 +115,8 @@ struct ThemeTokens {
         dark: (background: String, text: String, link: String, quote: String, line: String, pill: String, pillText: String)
     ) -> String {
         """
+        details.mailmeg-quote > summary { color: \(light.pillText); background: \(light.pill); }
+        details.mailmeg-quote > summary:hover { background: \(light.pill); filter: brightness(0.96); }
         html.plain, html.plain body { background: \(light.background); color: \(light.text); }
         html.plain .mailmeg-plain a { color: \(light.link); }
         html.plain .mailmeg-quoted { color: \(light.quote); border-left-color: \(light.line); }
@@ -817,7 +819,7 @@ struct GlassCircleLabel: View {
     private var icon: some View {
         Image(systemName: systemImage)
             .font(.system(size: 13.5, weight: .medium))
-            .foregroundStyle(isActive || isTinted ? Color.accentColor : Color.primary.opacity(0.78))
+            .foregroundStyle(isActive || isTinted ? Theme.accent : Color.primary.opacity(0.78))
             .frame(width: 32, height: 32)
     }
 }
@@ -1007,7 +1009,7 @@ struct ToolbarIconLabel: View {
     var body: some View {
         Image(systemName: systemImage)
             .font(.system(size: 13.5, weight: .medium))
-            .foregroundStyle(isActive ? Color.accentColor : Color.primary.opacity(0.78))
+            .foregroundStyle(isActive ? Theme.accent : Color.primary.opacity(0.78))
             .frame(width: 34, height: 26)
             .background(Capsule().fill(Theme.accent.opacity(isHovering ? 0.14 : 0)))
             .contentShape(Rectangle())

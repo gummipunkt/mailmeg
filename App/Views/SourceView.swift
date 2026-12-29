@@ -93,7 +93,7 @@ struct SourceView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 14) {
                         Text(row.header.name)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(Self.keyHeaders.contains(row.header.name.lowercased()) ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(Self.keyHeaders.contains(row.header.name.lowercased()) ? Theme.accent : Color.secondary)
                             .frame(width: 170, alignment: .trailing)
                             .lineLimit(2)
                         Text(row.header.value)

@@ -311,10 +311,10 @@ struct ThreadListView: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
                 .padding(.horizontal, 9)
                 .frame(height: 22)
-                .background(Capsule().fill(Color.accentColor.opacity(0.12)))
+                .background(Capsule().fill(Theme.accent.opacity(0.12)))
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -608,7 +608,7 @@ struct SearchField: View {
         .padding(.horizontal, 12)
         .frame(height: 32)
         .background(Capsule().fill(Theme.tint))
-        .overlay(Capsule().strokeBorder(Color.accentColor.opacity(isFocused ? 0.7 : 0), lineWidth: 1.5))
+        .overlay(Capsule().strokeBorder(Theme.accent.opacity(isFocused ? 0.7 : 0), lineWidth: 1.5))
         .onChange(of: focusRequest) { isFocused = true }
     }
 }
@@ -630,7 +630,7 @@ struct ThreadRow: View {
                     .overlay(alignment: .topLeading) {
                         if thread.isUnread {
                             Circle()
-                                .fill(Color.accentColor)
+                                .fill(Theme.accent)
                                 .frame(width: 10, height: 10)
                                 .overlay(Circle().strokeBorder(Theme.solidCard, lineWidth: 2))
                                 .offset(x: -2, y: -2)
@@ -640,7 +640,7 @@ struct ThreadRow: View {
             } else {
                 // Without pictures the marker gets its own narrow gutter.
                 Circle()
-                    .fill(thread.isUnread ? Color.accentColor : Color.clear)
+                    .fill(thread.isUnread ? Theme.accent : Color.clear)
                     .frame(width: 8, height: 8)
                     .padding(.top, 6)
             }
@@ -671,7 +671,7 @@ struct ThreadRow: View {
                     if thread.labelIDs.contains(SystemLabel.draft) {
                         Text(tr("Entwurf", "Draft"))
                             .font(.system(size: 12.5, weight: .semibold))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Theme.accent)
                     }
                     Text(thread.subject.isEmpty ? tr("(kein Betreff)", "(no subject)") : thread.subject)
                         .font(.system(size: 12.5, weight: thread.isUnread ? .semibold : .regular))
@@ -717,11 +717,11 @@ struct ThreadRow: View {
             if thread.isStarred {
                 Image(systemName: "star.fill")
                     .font(.system(size: 10.5))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Theme.accent)
             }
             Text(Formatting.listDate(thread.date))
                 .font(.system(size: 11.5, weight: thread.isUnread ? .semibold : .regular))
-                .foregroundStyle(thread.isUnread ? Color.accentColor : .secondary)
+                .foregroundStyle(thread.isUnread ? Theme.accent : .secondary)
         }
     }
 
@@ -741,7 +741,7 @@ struct ThreadRow: View {
             IconButton(
                 systemImage: thread.isStarred ? "star.fill" : "star",
                 help: thread.isStarred ? tr("Markierung entfernen", "Remove Star") : tr("Markieren", "Star"),
-                tint: thread.isStarred ? .accentColor : .primary
+                tint: thread.isStarred ? Theme.accent : .primary
             ) { onAction(thread.isStarred ? .unstar : .star) }
         }
         .padding(.horizontal, 2)

@@ -186,21 +186,21 @@ private struct CalendarWeekView: View {
                     .textCase(.uppercase)
                 Text("\(calendar.component(.day, from: day))")
                     .font(.system(size: 13.5, weight: .bold))
-                    .foregroundStyle(isToday ? Color.accentColor : Color.primary)
+                    .foregroundStyle(isToday ? Theme.accent : Color.primary)
                 if let location = view.workingLocation(on: day) {
                     Text(location)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(isToday ? Color.accentColor.opacity(0.85) : Color.secondary)
+                        .foregroundStyle(isToday ? Theme.accent.opacity(0.85) : Color.secondary)
                         .lineLimit(1)
                 }
             }
-            .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
+            .foregroundStyle(isToday ? Theme.accent : Color.secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .padding(.horizontal, 8)
             .frame(height: 26)
             .background {
-                if isToday { Capsule().fill(Color.accentColor.opacity(0.14)) }
+                if isToday { Capsule().fill(Theme.accent.opacity(0.14)) }
             }
             .frame(maxWidth: .infinity)
             .frame(height: 46)
@@ -368,8 +368,8 @@ private struct CalendarWeekView: View {
                 let width = (proxy.size.width - gutter - trailing) / columns
                 let minutes = CGFloat(calendar.component(.hour, from: Date()) * 60 + calendar.component(.minute, from: Date()))
                 HStack(spacing: 0) {
-                    Circle().fill(Color.accentColor).frame(width: 9, height: 9)
-                    Rectangle().fill(Color.accentColor).frame(height: 2)
+                    Circle().fill(Theme.accent).frame(width: 9, height: 9)
+                    Rectangle().fill(Theme.accent).frame(height: 2)
                 }
                 .frame(width: width + 4)
                 .offset(x: gutter + width * CGFloat(index) - 4.5, y: minutes / 60 * hourHeight - 4.5)
@@ -540,7 +540,7 @@ private struct MonthGridView: View {
                     .foregroundStyle(isToday ? Color.white : view.isInDisplayedMonth(day) ? Color.primary : Color.secondary.opacity(0.6))
                     .frame(minWidth: 22, minHeight: 22)
                     .background {
-                        if isToday { Circle().fill(Color.accentColor) }
+                        if isToday { Circle().fill(Theme.accent) }
                     }
             }
             ForEach(shown) { entry in
@@ -570,7 +570,7 @@ private struct MonthGridView: View {
         }
         .padding(4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(isSelected ? Color.accentColor.opacity(0.07) : view.isInDisplayedMonth(day) ? Color.clear : Color.primary.opacity(0.025))
+        .background(isSelected ? Theme.accent.opacity(0.07) : view.isInDisplayedMonth(day) ? Color.clear : Color.primary.opacity(0.025))
         .overlay(alignment: .top) {
             Rectangle().fill(Color.primary.opacity(0.07)).frame(height: 1)
         }
@@ -682,13 +682,13 @@ private struct AgendaList: View {
             Text(day.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.system(size: 10.5, weight: .semibold))
                 .textCase(.uppercase)
-                .foregroundStyle(isToday ? Color.accentColor : Color.secondary)
+                .foregroundStyle(isToday ? Theme.accent : Color.secondary)
             Text("\(calendar.component(.day, from: day))")
                 .font(.system(size: 22, weight: .bold))
                 .foregroundStyle(isToday ? Color.white : Color.primary)
                 .frame(width: 40, height: 40)
                 .background {
-                    if isToday { Circle().fill(Color.accentColor) }
+                    if isToday { Circle().fill(Theme.accent) }
                 }
             Text(day.formatted(.dateTime.month(.abbreviated)))
                 .font(.system(size: 10.5))
@@ -1194,7 +1194,7 @@ struct CalendarAccessView: View {
             Spacer()
             Image(systemName: "calendar.badge.exclamationmark")
                 .font(.system(size: 46, weight: .light))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
             switch store.access {
             case .needsConsent:
                 Text(tr("Kalender verbinden", "Connect Calendar"))

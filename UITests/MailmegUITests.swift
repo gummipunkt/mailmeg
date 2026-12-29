@@ -9,9 +9,10 @@ final class MailmegUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private func launch(_ arguments: [String], language: String = "de") -> XCUIApplication {
+    private func launch(_ arguments: [String], language: String = "de", environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments + ["--lang=\(language)"]
+        for (name, value) in environment { app.launchEnvironment[name] = value }
         app.launch()
         app.activate()
         return app
@@ -170,7 +171,7 @@ final class MailmegUITests: XCTestCase {
     /// mailbox, offers what the access level allows and refuses a wrong token.
     func testAssistantServerAnswersMCP() throws {
         let port = 47833
-        let app = launch(["--demo", "-assistantEnabled", "YES", "-assistantToken", "uitest-token", "-assistantPort", "\(port)", "-assistantAccess", "drafts"])
+        let app = launch(["--demo"], environment: ["MAILMEG_ASSISTANT": "\(port):uitest-token:drafts"])
         XCTAssertTrue(element(app, "thread.t-projektplan").waitForExistence(timeout: 20))
         sleep(2)
 

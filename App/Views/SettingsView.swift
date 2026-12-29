@@ -235,7 +235,7 @@ private struct MoodSwatch: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(isSelected ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: isSelected ? 2 : 1)
+                            .strokeBorder(isSelected ? Theme.accent : Color.primary.opacity(0.15), lineWidth: isSelected ? 2 : 1)
                     )
                 Text(mood.title)
                     .font(.system(size: 10.5, weight: isSelected ? .semibold : .regular))
@@ -329,7 +329,7 @@ private struct AboutSettingsView: View {
                 Link(AppInfo.email, destination: URL(string: "mailto:\(AppInfo.email)")!)
             }
             .font(.system(size: 13))
-            .tint(Color.accentColor)
+            .tint(Theme.accent)
         }
         .frame(maxWidth: .infinity)
         .padding(28)

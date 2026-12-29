@@ -169,7 +169,7 @@ struct ThreadDetailView: View {
                     } label: {
                         Image(systemName: thread?.isStarred == true ? "star.fill" : "star")
                             .font(.system(size: 17, weight: .medium))
-                            .foregroundStyle(thread?.isStarred == true ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(thread?.isStarred == true ? Theme.accent : Color.secondary)
                     }
                     .buttonStyle(.plain)
                     .help(tr("Markieren (⇧⌘L)", "Star (⇧⌘L)"))
@@ -271,7 +271,7 @@ struct MessageCardView: View {
         .overlay {
             if detail.isFinding, detail.currentFindMatch == item.id {
                 RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
-                    .strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1.5)
+                    .strokeBorder(Theme.accent.opacity(0.7), lineWidth: 1.5)
                     .allowsHitTesting(false)
             }
         }
@@ -415,7 +415,7 @@ struct MessageCardView: View {
     private var draftBanner: some View {
         HStack(spacing: 8) {
             Image(systemName: "pencil.circle.fill")
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
             Text(tr("Entwurf – noch nicht gesendet", "Draft – not sent yet"))
                 .font(.system(size: 12, weight: .medium))
             Spacer()
@@ -638,7 +638,7 @@ private struct AttachmentTile: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
-                IconButton(systemImage: "arrow.down.circle", help: tr("Sichern unter …", "Save As…"), tint: isHovering ? .accentColor : .secondary) {
+                IconButton(systemImage: "arrow.down.circle", help: tr("Sichern unter …", "Save As…"), tint: isHovering ? Theme.accent : .secondary) {
                     Task { await detail.save(attachment) }
                 }
             }
@@ -685,7 +685,7 @@ private struct QuickReplyBar: View {
                 .background(Theme.cardFill, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        .strokeBorder(isFocused ? Color.accentColor.opacity(0.7) : Theme.cardStroke, lineWidth: isFocused ? 1.5 : 1)
+                        .strokeBorder(isFocused ? Theme.accent.opacity(0.7) : Theme.cardStroke, lineWidth: isFocused ? 1.5 : 1)
                 )
                 .accessibilityIdentifier("quickReply")
 
@@ -707,7 +707,7 @@ private struct QuickReplyBar: View {
                 } else {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 26))
-                        .foregroundStyle(canSend ? Color.accentColor : Color.secondary.opacity(0.5))
+                        .foregroundStyle(canSend ? Theme.accent : Color.secondary.opacity(0.5))
                 }
             }
             .buttonStyle(.plain)

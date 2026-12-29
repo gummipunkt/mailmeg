@@ -28,19 +28,30 @@ final class AssistantServer {
 
     // MARK: Settings
 
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: AppSettings.assistantEnabledKey) }
+    /// For the UI tests: "port:token:access" in MAILMEG_ASSISTANT switches the server on with
+    /// these values, whatever the settings say.
+    private static let testSetup: (port: Int, token: String, access: MCPAccess)? = {
+        let parts = (ProcessInfo.processInfo.environment["MAILMEG_ASSISTANT"] ?? "").split(separator: ":").map(String.init)
+        guard parts.count == 3, let port = Int(parts[0]), let access = MCPAccess(rawValue: parts[2]) else { return nil }
+        return (port, parts[1], access)
+    }()
+
+    static var isEnabled: Bool { testSetup != nil || UserDefaults.standard.bool(forKey: AppSettings.assistantEnabledKey) }
 
     static var port: Int {
+        if let testSetup { return testSetup.port }
         let stored = UserDefaults.standard.integer(forKey: AppSettings.assistantPortKey)
         return (1024...65_535).contains(stored) ? stored : defaultPort
     }
 
     static var access: MCPAccess {
-        MCPAccess(rawValue: UserDefaults.standard.string(forKey: AppSettings.assistantAccessKey) ?? "") ?? .readOnly
+        if let testSetup { return testSetup.access }
+        return MCPAccess(rawValue: UserDefaults.standard.string(forKey: AppSettings.assistantAccessKey) ?? "") ?? .readOnly
     }
 
     /// The secret every request has to carry; made on first use.
     static var token: String {
+        if let testSetup { return testSetup.token }
         if let stored = UserDefaults.standard.string(forKey: AppSettings.assistantTokenKey), !stored.isEmpty {
             return stored
         }

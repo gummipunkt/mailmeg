@@ -49,7 +49,7 @@ struct OnboardingView: View {
                         .background(Theme.solidCard, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                .strokeBorder(isValid ? Color.accentColor : Theme.hairline)
+                                .strokeBorder(isValid ? Theme.accent : Theme.hairline)
                         )
                         .onChange(of: clientID) { _, newValue in
                             AppSettings.clientID = newValue
@@ -90,7 +90,7 @@ struct OnboardingView: View {
                     Task { await model.startDemo() }
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Theme.accent)
                 .font(.system(size: 13, weight: .medium))
                 .accessibilityIdentifier("onboarding.demo")
 
@@ -116,7 +116,7 @@ struct OnboardingView: View {
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(Color.accentColor, in: Circle())
+                .background(Theme.accent, in: Circle())
             Text(LocalizedStringKey(text))
                 .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)

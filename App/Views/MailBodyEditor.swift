@@ -762,11 +762,11 @@ struct FormatBar: View {
     private func formatLabel(_ systemImage: String, isActive: Bool = false) -> some View {
         Image(systemName: systemImage)
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(isActive ? Color.accentColor : Color.primary.opacity(0.78))
+            .foregroundStyle(isActive ? Theme.accent : Color.primary.opacity(0.78))
             .frame(width: 28, height: 24)
             .background {
                 if isActive {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.accentColor.opacity(0.16))
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Theme.accent.opacity(0.16))
                 }
             }
             .contentShape(Rectangle())

@@ -155,6 +155,36 @@ jobs:
         if: always()
         run: log show --last 15m --style compact --predicate 'subsystem == "de.mailmeg.app"' | tail -80 || true
 
+      # If the app crashed during a test: why and where.
+      - name: Crash reports
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          paths = sorted(glob.glob(os.path.expanduser("~/Library/Logs/DiagnosticReports/MailMeG*.ips")), key=os.path.getmtime)
+          print(len(paths), "crash report(s)")
+          for path in paths[-3:]:
+              print("CRASH", os.path.basename(path))
+              text = open(path, errors="replace").read()
+              _, _, body = text.partition("\n")
+              try:
+                  report = json.loads(body)
+              except Exception:
+                  print(text[:3000])
+                  continue
+              for key in ("exception", "termination", "asi"):
+                  if key in report:
+                      print(key, json.dumps(report[key])[:1500])
+              images = report.get("usedImages", [])
+              for thread in report.get("threads", []):
+                  if not thread.get("triggered"):
+                      continue
+                  for frame in thread.get("frames", [])[:45]:
+                      index = frame.get("imageIndex", -1)
+                      image = images[index].get("name", "?") if 0 <= index < len(images) else "?"
+                      print("  ", image, frame.get("symbol", hex(frame.get("imageOffset", 0))), "+", frame.get("symbolLocation", ""))
+          PY
+
       - name: Collect screenshots
         if: always()
         run: |
@@ -187,7 +217,9 @@ jobs:
                           shutil.copy(src, "screenshots/" + name.split("_0_")[0] + ".png")
                       elif name.startswith("App UI hierarchy") and src.endswith(".txt"):
                           print("HIERARCHY for", test.get("testIdentifier"))
-                          print("".join(open(src).readlines()[:80]))
+                          # Without the menu bar: the windows are what matters.
+                          lines = [line for line in open(src) if not line.lstrip().startswith(("MenuBar", "MenuBarItem", "MenuItem", "Menu,"))]
+                          print("".join(lines[:120]))
           PY
           for f in screenshots/*.png; do
             [ -f "$f" ] || continue

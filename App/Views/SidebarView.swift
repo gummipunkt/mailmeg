@@ -21,7 +21,7 @@ struct SidebarView: View {
                             Task { await model.signIn(loginHint: account.email) }
                         } label: {
                             Label(tr("Erneut anmelden", "Sign In Again"), systemImage: "exclamationmark.triangle.fill")
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(Theme.accent)
                         }
                         .buttonStyle(.plain)
                     }
@@ -174,10 +174,10 @@ struct SectionSwitch: View {
                 if badge > 0 {
                     Text(badge > 999 ? "999+" : "\(badge)")
                         .font(.system(size: 9.5, weight: .bold).monospacedDigit())
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Theme.accent)
                         .padding(.horizontal, 5)
                         .frame(minWidth: 16, minHeight: 15)
-                        .background(Capsule().fill(Color.accentColor.opacity(0.16)))
+                        .background(Capsule().fill(Theme.accent.opacity(0.16)))
                 }
             }
             .foregroundStyle(selected ? Color.primary : Color.secondary)
