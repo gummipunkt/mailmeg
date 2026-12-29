@@ -176,14 +176,28 @@ jobs:
                   if key in report:
                       print(key, json.dumps(report[key])[:1500])
               images = report.get("usedImages", [])
-              for thread in report.get("threads", []):
-                  if not thread.get("triggered"):
-                      continue
-                  for frame in thread.get("frames", [])[:45]:
+
+              def show(frames, limit):
+                  for frame in frames[:limit]:
                       index = frame.get("imageIndex", -1)
                       image = images[index].get("name", "?") if 0 <= index < len(images) else "?"
                       print("  ", image, frame.get("symbol", hex(frame.get("imageOffset", 0))), "+", frame.get("symbolLocation", ""))
+
+              if report.get("lastExceptionBacktrace"):
+                  print("LAST EXCEPTION BACKTRACE")
+                  show(report["lastExceptionBacktrace"], 40)
+              for number, thread in enumerate(report.get("threads", [])):
+                  frames = thread.get("frames", [])
+                  if thread.get("triggered"):
+                      print("CRASHED THREAD", number, thread.get("name", ""), thread.get("queue", ""))
+                      show(frames, 70)
+                  elif any(0 <= f.get("imageIndex", -1) < len(images) and "MailMeG" in images[f["imageIndex"]].get("name", "") for f in frames):
+                      # Other threads that were in the app's own code at that moment.
+                      print("THREAD", number, thread.get("name", ""), thread.get("queue", ""))
+                      show(frames, 14)
           PY
+          # Exceptions AppKit caught and logged before that.
+          log show --last 20m --style compact --predicate 'process == "MailMeG" AND (eventMessage CONTAINS[c] "exception" OR eventMessage CONTAINS[c] "raised")' | tail -30 || true
 
       - name: Collect screenshots
         if: always()

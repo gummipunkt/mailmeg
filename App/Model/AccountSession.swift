@@ -138,7 +138,8 @@ final class AccountSession: Identifiable {
     // MARK: - Drafts
 
     /// Gmail draft IDs by message ID (needed to update or delete a draft opened from a list).
-    private var draftIDsByMessage: [String: String] = [:]
+    /// Bookkeeping no view depends on, so it is kept out of the observation.
+    @ObservationIgnored private var draftIDsByMessage: [String: String] = [:]
 
     func draftID(forMessageID messageID: String) async throws -> String? {
         if let known = draftIDsByMessage[messageID] { return known }

@@ -14,6 +14,7 @@ struct FocusMailView: View {
     var body: some View {
         HStack(spacing: 0) {
             FocusRail()
+                .zIndex(1)
             ZStack {
                 // The list stays in place underneath an open conversation: it keeps its
                 // scroll position and the keyboard.
@@ -528,7 +529,7 @@ struct FocusDayPanel: View {
             HStack(spacing: 9) {
                 Capsule()
                     .fill(entry.account.calendar.color(for: entry.event))
-                    .frame(width: 4)
+                    .frame(width: 4, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(CalendarFormat.title(entry.event))
                         .font(.system(size: 12.5, weight: .semibold))
@@ -697,7 +698,7 @@ struct FocusPersonPanel: View {
             HStack(spacing: 9) {
                 Capsule()
                     .fill(detail.account.calendar.color(for: event))
-                    .frame(width: 4)
+                    .frame(width: 4, height: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(CalendarFormat.title(event))
                         .font(.system(size: 12.5, weight: .semibold))

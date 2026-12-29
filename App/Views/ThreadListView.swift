@@ -14,6 +14,7 @@ struct ThreadListView: View {
     @AppStorage(AppSettings.arrowKeyActionsKey) private var arrowKeyActions = true
     @State private var swiper = RowSwiper()
     @State private var clickGuard = ClickGuard()
+    @FocusState private var listFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -152,6 +153,13 @@ struct ThreadListView: View {
         }
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
+        .focused($listFocused)
+        .task {
+            // Fokus layout: the keyboard starts in the list, not in the search field above it.
+            guard isFocus else { return }
+            try? await Task.sleep(for: .milliseconds(200))
+            listFocused = true
+        }
         .onAppear {
             // The handlers ask for the mailbox that is open at that moment.
             swiper.canSwipe = { [model] id, toLeft in

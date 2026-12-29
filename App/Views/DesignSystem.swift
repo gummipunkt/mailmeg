@@ -564,6 +564,9 @@ struct AppBackdrop: View {
         .opacity(opacity)
         .background(WindowTransparency(isTransparent: transparency > 0).frame(width: 0, height: 0))
         .overlay(Color(light: "#FFFFFF", veil, dark: "#000000", veil * 0.6))
+        // The picture is as large as the window and only clipped to its column: without
+        // this it would take the clicks meant for whatever lies next to the column.
+        .allowsHitTesting(false)
     }
 }
 
