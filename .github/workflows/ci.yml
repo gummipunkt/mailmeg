@@ -10,7 +10,51 @@ permissions:
   contents: write
 
 jobs:
+  # A push to main (or a version tag) usually carries a commit that a branch has already built
+  # and tested. Then that DMG and those screenshots are published as they are, and the macOS
+  # jobs below do not run a second time.
+  promote:
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    outputs:
+      built: ${{ steps.find.outputs.built }}
+      dmg: ${{ steps.find.outputs.dmg }}
+      tested: ${{ steps.find.outputs.tested }}
+      screenshots: ${{ steps.find.outputs.screenshots }}
+    steps:
+      - name: Find an earlier run for this commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          built=false; tested=false; dmg=""; screenshots=""
+          newest() {  # newest artifact of run $1 whose name starts with $2
+            gh api "repos/$repo/actions/runs/$1/artifacts?per_page=100" \
+              --jq "[.artifacts[] | select((.name | startswith(\"$2\")) and (.expired | not))] | sort_by(.created_at) | last | .id // empty"
+          }
+          for run in $(gh api "repos/$repo/actions/runs?head_sha=$GITHUB_SHA&per_page=100" --jq '.workflow_runs[].id'); do
+            [ "$run" = "$GITHUB_RUN_ID" ] && continue
+            passed=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name] | join(" ")')
+            if [ "$built" = false ] && [[ " $passed " == *" build "* ]]; then
+              dmg=$(newest "$run" "MailMeG-")
+              if [ -n "$dmg" ]; then built=true; echo "DMG: artifact $dmg of run $run"; fi
+            fi
+            if [ "$tested" = false ] && [[ " $passed " == *" ui-tests "* ]]; then
+              screenshots=$(newest "$run" "Screenshots")
+              tested=true; echo "UI tests passed in run $run (screenshots: artifact ${screenshots:-none})"
+            fi
+          done
+          echo "built=$built tested=$tested"
+          {
+            echo "built=$built"; echo "dmg=$dmg"
+            echo "tested=$tested"; echo "screenshots=$screenshots"
+          } >> "$GITHUB_OUTPUT"
+
   build:
+    needs: promote
+    if: ${{ !cancelled() && needs.promote.outputs.built != 'true' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -72,61 +116,9 @@ jobs:
           name: MailMeG-${{ steps.version.outputs.version }}-${{ github.run_number }}
           path: MailMeG.dmg
 
-      # A new MARKETING_VERSION on main (or a pushed tag vX.Y.Z) publishes a regular, versioned
-      # release; the tag is created by the release itself. Its DMG is always reachable at
-      # https://github.com/<owner>/<repo>/releases/latest/download/MailMeG.dmg
-      - name: Check for new version
-        id: release
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          tag="v${{ steps.version.outputs.version }}"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag already exists."
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          fi
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-
-      - name: Publish versioned release
-        if: steps.release.outputs.publish == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          version=${{ steps.version.outputs.version }}
-          python3 - "$version" > notes.md <<'PY'
-          import re, sys
-          version = sys.argv[1]
-          text = open("CHANGELOG.md", encoding="utf-8").read()
-          match = re.search(r"^## \[?" + re.escape(version) + r"\]?.*?$(.*?)(?=^## |\Z)", text, re.S | re.M)
-          print(match.group(1).strip() if match else f"MailMeG {version}")
-          PY
-          cp MailMeG.dmg "MailMeG-$version.dmg"
-          gh release create "${{ steps.release.outputs.tag }}" MailMeG.dmg "MailMeG-$version.dmg" \
-            --target "$GITHUB_SHA" --title "MailMeG $version" --notes-file notes.md --latest
-
-      # Every push to main refreshes the "nightly" pre-release with the newest development build.
-      - name: Publish development build
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --cleanup-tag -y 2>/dev/null || true
-          git tag -f nightly
-          git push -f origin nightly
-          notes="Development build ${{ steps.version.outputs.version }} (build ${{ github.run_number }}, ${GITHUB_SHA::7}). Not a stable release."
-          if gh release view nightly >/dev/null 2>&1; then
-            gh release edit nightly --prerelease --title "MailMeG ${{ steps.version.outputs.version }} – development build" --notes "$notes"
-            # Asset names are case-insensitive: the pre-rename Mailmeg.dmg would block MailMeG.dmg.
-            gh release delete-asset nightly Mailmeg.dmg -y 2>/dev/null || true
-            gh release upload nightly MailMeG.dmg --clobber
-          else
-            gh release create nightly MailMeG.dmg --prerelease --title "MailMeG ${{ steps.version.outputs.version }} – development build" --notes "$notes"
-          fi
-
   ui-tests:
+    needs: promote
+    if: ${{ !cancelled() && needs.promote.outputs.tested != 'true' }}
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
@@ -243,21 +235,6 @@ jobs:
             echo "SCREENSHOT-END"
           done
 
-      # Full-resolution demo screenshots for the website, kept at stable URLs:
-      # https://github.com/<owner>/<repo>/releases/download/screenshots/landing-de-inbox-light.png
-      - name: Publish landing page screenshots
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ls screenshots/landing-*.png >/dev/null 2>&1 || { echo "No landing page screenshots."; exit 0; }
-          if ! gh release view screenshots >/dev/null 2>&1; then
-            gh release create screenshots --prerelease --target "$GITHUB_SHA" --title "MailMeG – Screenshots" \
-              --notes "Screenshots of the demo mailbox for the website, refreshed by CI."
-          fi
-          gh release upload screenshots screenshots/landing-*.png --clobber
-
       # A test can pass although the app crashed, e.g. while its window closed.
       - name: No crashes
         if: always()
@@ -265,3 +242,140 @@ jobs:
           count=$(ls ~/Library/Logs/DiagnosticReports/MailMeG*.ips 2>/dev/null | wc -l | tr -d ' ')
           echo "$count crash report(s)"
           [ "$count" = "0" ]
+
+  # Publishes the DMG: the one built above, or the one an earlier run built from this commit.
+  publish:
+    needs: [promote, build]
+    if: ${{ !cancelled() && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && (needs.build.result == 'success' || needs.promote.outputs.built == 'true') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          version=$(grep '^MARKETING_VERSION' Config/Mailmeg.xcconfig | cut -d= -f2 | tr -d ' ')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* && "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match MARKETING_VERSION $version in Config/Mailmeg.xcconfig"
+            exit 1
+          fi
+
+      - name: DMG of this run
+        if: needs.build.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: MailMeG-*
+          merge-multiple: true
+
+      - name: DMG of the earlier run
+        if: needs.build.result != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ needs.promote.outputs.dmg }}/zip" > dmg.zip
+          unzip -o dmg.zip
+          rm dmg.zip
+
+      - name: Check DMG
+        run: |
+          ls -l MailMeG.dmg
+          test "$(stat -c %s MailMeG.dmg)" -gt 1000000
+
+      # A new MARKETING_VERSION on main (or a pushed tag vX.Y.Z) publishes a regular, versioned
+      # release; the tag is created by the release itself. Its DMG is always reachable at
+      # https://github.com/<owner>/<repo>/releases/latest/download/MailMeG.dmg
+      - name: Check for new version
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${{ steps.version.outputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Publish versioned release
+        if: steps.release.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${{ steps.version.outputs.version }}
+          python3 - "$version" > notes.md <<'PY'
+          import re, sys
+          version = sys.argv[1]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          match = re.search(r"^## \[?" + re.escape(version) + r"\]?.*?$(.*?)(?=^## |\Z)", text, re.S | re.M)
+          print(match.group(1).strip() if match else f"MailMeG {version}")
+          PY
+          cp MailMeG.dmg "MailMeG-$version.dmg"
+          gh release create "${{ steps.release.outputs.tag }}" MailMeG.dmg "MailMeG-$version.dmg" \
+            --target "$GITHUB_SHA" --title "MailMeG $version" --notes-file notes.md --latest
+
+      # Every push to main refreshes the "nightly" pre-release with the newest development build.
+      - name: Publish development build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag -y 2>/dev/null || true
+          git tag -f nightly
+          git push -f origin nightly
+          notes="Development build ${{ steps.version.outputs.version }} (build ${{ github.run_number }}, ${GITHUB_SHA::7}). Not a stable release."
+          if gh release view nightly >/dev/null 2>&1; then
+            gh release edit nightly --prerelease --title "MailMeG ${{ steps.version.outputs.version }} – development build" --notes "$notes"
+            # Asset names are case-insensitive: the pre-rename Mailmeg.dmg would block MailMeG.dmg.
+            gh release delete-asset nightly Mailmeg.dmg -y 2>/dev/null || true
+            gh release upload nightly MailMeG.dmg --clobber
+          else
+            gh release create nightly MailMeG.dmg --prerelease --title "MailMeG ${{ steps.version.outputs.version }} – development build" --notes "$notes"
+          fi
+
+  # Full-resolution demo screenshots for the website, kept at stable URLs:
+  # https://github.com/<owner>/<repo>/releases/download/screenshots/landing-de-inbox-light.png
+  publish-screenshots:
+    needs: [promote, ui-tests]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.ui-tests.result == 'success' || needs.ui-tests.result == 'failure' || needs.promote.outputs.screenshots != '') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Screenshots of this run
+        if: needs.ui-tests.result == 'success' || needs.ui-tests.result == 'failure'
+        uses: actions/download-artifact@v4
+        with:
+          name: Screenshots
+          path: screenshots
+
+      - name: Screenshots of the earlier run
+        if: needs.ui-tests.result != 'success' && needs.ui-tests.result != 'failure'
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${{ needs.promote.outputs.screenshots }}/zip" > screenshots.zip
+          mkdir -p screenshots
+          unzip -o -q screenshots.zip -d screenshots
+
+      - name: Publish landing page screenshots
+        run: |
+          python3 - <<'PY'
+          import json, os, shutil
+          manifest = "screenshots/xcresult/manifest.json"
+          if os.path.exists(manifest):
+              for test in json.load(open(manifest)):
+                  for a in test.get("attachments", []):
+                      name = a.get("suggestedHumanReadableName", "")
+                      src = os.path.join("screenshots/xcresult", a["exportedFileName"])
+                      if src.endswith(".png") and name.startswith("landing-"):
+                          shutil.copy(src, "screenshots/" + name.split("_0_")[0] + ".png")
+          PY
+          ls screenshots/landing-*.png >/dev/null 2>&1 || { echo "No landing page screenshots."; exit 0; }
+          if ! gh release view screenshots >/dev/null 2>&1; then
+            gh release create screenshots --prerelease --target "$GITHUB_SHA" --title "MailMeG – Screenshots" \
+              --notes "Screenshots of the demo mailbox for the website, refreshed by CI."
+          fi
+          gh release upload screenshots screenshots/landing-*.png --clobber

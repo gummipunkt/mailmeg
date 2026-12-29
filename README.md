@@ -217,7 +217,8 @@ make release     # dmg bauen und als GitHub-Release v<Version> veröffentlichen 
 
 Jeder Push baut die App außerdem per GitHub Actions auf macOS, führt Unit- und UI-Tests aus und erzeugt
 `MailMeG.dmg`. Pushes auf `main` aktualisieren den
-[Development-Build](https://github.com/gummipunkt/mailmeg/releases/tag/nightly).
+[Development-Build](https://github.com/gummipunkt/mailmeg/releases/tag/nightly). Hat ein Branch denselben
+Commit schon gebaut und getestet, veröffentlicht `main` dessen DMG und Screenshots, ohne ein zweites Mal zu bauen.
 
 ## Screenshots für die Website
 
